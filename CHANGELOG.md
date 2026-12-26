@@ -28,6 +28,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 - Update checks: as the final Electron version, Cherry no longer looks for or
   offers updates. Settings → Updates says so and links to
   cherry.muimi.dev.
+- The update feed for Cherry 1.x (Tauri). Its settings and sign-ins can still be
+  imported.
 
 ## [2.4.2] — 2026-12-17
 

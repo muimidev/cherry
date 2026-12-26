@@ -102,9 +102,6 @@ Thanks to [jannuary](https://github.com/jannuary/cherry), whose fork contributed
 Claude-authored fixes, tests, keyboard shortcuts and the sleep timer. Those
 commits are preserved in the history. See [CONTRIBUTORS.md](CONTRIBUTORS.md).
 
-The original Tauri app is preserved in
-[cherry-tauri](https://github.com/muimidev/cherry-tauri).
-
 ## License
 
 [MIT](LICENSE) © 2026 [muimi](https://muimi.dev)

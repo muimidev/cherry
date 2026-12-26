@@ -7,8 +7,8 @@
 - `muimidev/cherry` keeps the original repository identity, stars, issues,
   Tauri release history and shared Git history. Its main branch now develops
   Electron, and future Electron packages use this repository for updates.
-- `muimidev/cherry-tauri` preserves the Tauri source, branches, tags and
-  historical release assets. Its original build workflows are disabled.
+- `muimidev/cherry-tauri` (private) preserves the Tauri source, branches, tags
+  and historical release assets. Its original build workflows are disabled.
 
 No repository names were swapped. New Electron source/release links point at
 cherry. Keep the Electron app ID `tools.inane.cherry.electron` and profile name
@@ -30,10 +30,9 @@ sign-ins, then optionally uninstall the old version. Removing the old app or
 its stored credentials first can prevent a complete sign-in migration.
 
 Tauri clients are compiled to request cherry's latest release `latest.json`.
-Every future Electron release therefore includes the pinned final Tauri manifest
-from `build/tauri-latest.json`, version 1.7.0, with signed binary URLs in
-cherry-tauri. Electron consumes `latest.yml` and `latest-linux.yml` instead.
-Never rewrite the Tauri JSON to offer an Electron package as a Tauri update.
+Releases up to 2.4.2 included one pinned to Tauri 1.7.0; from 2.5.0 on there is
+none, so an update check in Cherry 1.x fails. Electron uses `latest.yml` and
+`latest-linux.yml`. Never publish a `latest.json` that offers another package.
 
 The Electron 1.7.1 → 2.0 updater transition was verified and its temporary bridge
 has been retired. Installed 2.0 builds check cherry directly. Development pushes

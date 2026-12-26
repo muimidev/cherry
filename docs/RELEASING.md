@@ -81,8 +81,6 @@ packages are built locally and in CI but are not published as updater assets.
 
 The only feed configuration is `build.publish` in `package.json`, currently
 `muimidev/cherry`. This also generates the packaged `app-update.yml`.
-The final Tauri updater manifest is pinned separately to the preserved Tauri
-release; never point a Tauri manifest at an Electron executable.
 Never embed a GitHub token in the runtime. A public release repository is needed
 for ordinary users; private repositories require user-side authentication and
 are not a public distribution solution.
@@ -98,10 +96,7 @@ For release v2.0.2 upload these files to the same GitHub release:
 Keep filenames unchanged: the YAML names the files and their SHA-512 checksums.
 Retain previous releases' assets for differential updates. Do not upload `.nsis.7z`,
 `win-unpacked`, build logs, builder debug configuration or Tauri `.sig` files.
-The publisher also uploads `latest.json`, copied from the checked-in
-`build/tauri-latest.json`. It deliberately stays at the final Tauri version 1.7.0,
-with signed binary URLs in cherry-tauri. Existing Tauri clients continue using
-that JSON; Electron clients use the YAML feeds.
+Since 2.5.0 no `latest.json` is published for Cherry 1.x (Tauri).
 Artifacts are generated locally with `--publish never`; publication is explicit.
 Draft releases are invisible to the normal updater until published.
 

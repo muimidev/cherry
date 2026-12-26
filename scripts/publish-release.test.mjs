@@ -36,7 +36,7 @@ function check(folder) {
 test('accepts a complete release with both macOS installers and existing updater feeds', async t => {
   const result = check(await fixture(t));
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /Verified 9 assets/);
+  assert.match(result.stdout, /Verified 8 assets/);
 });
 
 for (const file of macFiles) {

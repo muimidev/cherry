@@ -3,7 +3,7 @@
 Last updated 2026-12-26. Current release: **2.4.2 Wakkanai** (tag `v2.4.2`,
 2026-12-17). In progress: **2.5.0 Abashiri**, the final Electron version
 (the Rust rewrite, Sakura, replaces it).
-Test baseline (2026-12-26, Windows): typecheck clean; 685 unit + 201 UI + 113
+Test baseline (2026-12-26, Windows): typecheck clean; 685 unit + 201 UI + 111
 node tests passing, with 1 platform-only node test skipped (the Windows-only
 test on Linux, the KDE MPRIS test on Windows); `npm run test:smoke` passes.
 
@@ -130,12 +130,13 @@ test on Linux, the KDE MPRIS test on Windows); `npm run test:smoke` passes.
   - Kept on purpose (see DECISIONS): app ID, metainfo filename, migration
     paths, the X URL (x.com/inanetools).
   - Done (2026-12-26): the GitHub account was renamed to `muimidev`; the publish
-    owner, links and pinned `tauri-latest.json` URLs use it. 2.4.2 still asks
+    owner and links use it. 2.4.2 still asks
     `inane-tools/cherry` and relies on GitHub's redirect, so that name must stay
     registered by us with no `cherry` repository. A private backup of the 2.4
     repository is `muimidev/cherry-electron` (Actions off).
-  - Open: `muimidev/cherry-tauri` is private, so the README link to it and the
-    1.7.0 downloads in `tauri-latest.json` give a 404 to everyone else.
+  - Done (2026-12-26): no more `latest.json` for Cherry 1.x, as
+    `muimidev/cherry-tauri` is private; its README link is gone. The 1.x import
+    stays. When 2.5.0 becomes "latest", update checks in 1.x fail.
   - Done: final-version notice. `services/finalNotice.ts` opens
     `FinalNoticeDialog.svelte` once in the signed-in app (setting
     `finalNoticeSeen`, saved on close); the title bar's exclamation button,
