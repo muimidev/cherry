@@ -3,9 +3,9 @@
 # Cherry
 
 A desktop YouTube Music client in native Rust, made with [GPUI](https://www.gpui.rs/) by [muimi](https://muimi.dev).
-Cherry 3 looks and works like [Cherry 2](https://github.com/inane-tools/cherry), the Electron app it replaces, without a
+Cherry 3 looks and works like [Cherry 2](https://github.com/muimidev/cherry/tree/electron), the Electron app it replaces, without a
 browser running behind it, so it uses about a third of the memory. While it was being built it was called Sakura, which
-this repository and parts of the code still are.
+parts of the code still are.
 
 ![Cherry's home page](docs/images/screenshot.webp)
 
@@ -20,7 +20,7 @@ this repository and parts of the code still are.
 ## Install
 
 **Windows**, 64-bit: download the newest `setup.exe` from
-[Releases](https://github.com/inane-tools/sakura/releases) and open it. It is not signed, so Windows may warn about an
+[Releases](https://github.com/muimidev/cherry/releases) and open it. It is not signed, so Windows may warn about an
 unknown publisher. Cherry installs for your user only, offers new versions itself, and is removed under Installed apps.
 
 **Linux**, 64-bit, new and tried on few computers. Two files to choose from, in the same place:
@@ -59,7 +59,7 @@ three short runs.
 
 ## Report a problem
 
-[Open an issue](https://github.com/inane-tools/sakura/issues) with what you did, what happened, and the song or
+[Open an issue](https://github.com/muimidev/cherry/issues) with what you did, what happened, and the song or
 playlist if it matters. An error log often helps: turn on Error logging in Settings → Experimental, let it happen
 again, and open the log from the account menu. Read it through before posting, and never
 post the files from Cherry's data folder: one of them holds your sign-in, encrypted.

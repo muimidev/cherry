@@ -7,7 +7,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::Duration;
 use ureq::Agent;
 
-/// By the repository's number (`inane-tools/cherry` when this was written): it stays when the account or repository is renamed,
+/// By the repository's number (`muimidev/cherry` when this was written): it stays when the account or repository is renamed,
 /// and nobody else can get it by taking the old name.
 const RELEASES: &str = "https://api.github.com/repositories/1387739154/releases?per_page=20";
 
@@ -76,7 +76,7 @@ fn newer(raw: &Value, than: &str) -> Option<Release> {
         return None;
     }
     let setup = setup(raw, &version).filter(|_| cfg!(any(windows, target_os = "linux")));
-    let page = Some(text("html_url")).filter(|p| p.starts_with(SITE)).unwrap_or("https://github.com/inane-tools/cherry/releases").to_owned();
+    let page = Some(text("html_url")).filter(|p| p.starts_with(SITE)).unwrap_or("https://github.com/muimidev/cherry/releases").to_owned();
     Some(Release { setup, page, notes: text("body").replace("\r\n", "\n"), version })
 }
 
@@ -172,9 +172,9 @@ mod tests {
         let file = |name: &str, url: &str, digest: &str| json!({"assets": [{"name": name, "browser_download_url": url, "digest": digest, "size": 5}]});
         let (name, sum) = (file_name("3.0.1"), format!("sha256:{}", "a".repeat(64)));
         let name = name.as_str();
-        let url = format!("{SITE}inane-tools/cherry/releases/download/v3.0.1/{name}");
+        let url = format!("{SITE}muimidev/cherry/releases/download/v3.0.1/{name}");
         // The account may be renamed.
-        assert!(setup(&file(name, &url.replace("inane-tools", "renamed"), &sum), "3.0.1").is_some());
+        assert!(setup(&file(name, &url.replace("muimidev", "renamed"), &sum), "3.0.1").is_some());
         assert!(setup(&file(name, &url, &sum), "3.0.1").is_some());
         assert!(setup(&file(name, &url, ""), "3.0.1").is_none());
         assert!(setup(&file("Cherry-Setup-3.0.1.exe", &url, &sum), "3.0.1").is_none());

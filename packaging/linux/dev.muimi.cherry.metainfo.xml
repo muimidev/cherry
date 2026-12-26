@@ -8,6 +8,6 @@
   <description><p>Listen to YouTube Music in a dedicated desktop app, with playlists, timed lyrics, music videos and desktop playback controls. It is not made or endorsed by YouTube or Google.</p></description>
   <launchable type="desktop-id">dev.muimi.cherry.desktop</launchable>
   <url type="homepage">https://muimi.dev</url>
-  <url type="bugtracker">https://github.com/inane-tools/sakura/issues</url>
+  <url type="bugtracker">https://github.com/muimidev/cherry/issues</url>
   <content_rating type="oars-1.1" />
 </component>

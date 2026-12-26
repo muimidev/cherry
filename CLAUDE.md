@@ -2,8 +2,8 @@
 
 Cherry 2 (the Electron app, usually checked out at `../cherry`) rebuilt in native Rust with GPUI. It was called Sakura until
 3.0.0: the repository, the view `Sakura`, the `SAKURA_…` variables for testing and the font "Sakura Hangul" still are.
-Everything a user or the system sees says Cherry (`dev.muimi.cherry`) and muimi (muimi.dev). The accounts on GitHub and X are
-still called inane.
+Everything a user or the system sees says Cherry (`dev.muimi.cherry`) and muimi (muimi.dev). On GitHub the account is `muimidev`; on X it is
+still `inanetools`. Cherry 3 is released in `muimidev/cherry`, where Cherry 2 is the branch `electron`.
 Read `docs/STATUS.md` first.
 
 - `crates/engine` has no interface code: YouTube Music client and parsers (`client`, `parse`), the

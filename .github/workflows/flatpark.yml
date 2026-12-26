@@ -11,6 +11,8 @@ permissions: {}
 
 jobs:
   flatpark:
+    # Cherry 2's releases, in the same repository, are another package there.
+    if: ${{ !startsWith(github.event.release.tag_name, 'v2.') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     continue-on-error: true

@@ -122,7 +122,7 @@ impl Sakura {
             .gap(u(8.))
             .child(link("link-x", brand("x", 14.).text_color(th.z(400)).into_any_element(), "", "https://x.com/inanetools").tooltip(tip("muimi on X")))
             .child(link("link-web", ph("globe", 16.).into_any_element(), "", "https://muimi.dev").tooltip(tip("The muimi website")))
-            .child(link("link-github", brand("github", 16.).text_color(th.z(400)).into_any_element(), "", "https://github.com/inane-tools").tooltip(tip("muimi on GitHub")))
+            .child(link("link-github", brand("github", 16.).text_color(th.z(400)).into_any_element(), "", "https://github.com/muimidev").tooltip(tip("muimi on GitHub")))
     }
 
     fn contributors(&self) -> Div {
@@ -193,9 +193,9 @@ impl Sakura {
                             pill_button("about-releases", "Releases", None, Tone::Plain)
                                 .flex_row_reverse()
                                 .child(brand("github", 16.).text_color(th.z(100)))
-                                .on_click(|_, _, cx| cx.open_url("https://github.com/inane-tools/sakura/releases")),
+                                .on_click(|_, _, cx| cx.open_url("https://github.com/muimidev/cherry/releases")),
                         )
-                        .child(small_icon_button("about-source", "Source", "code", Tone::Plain).on_click(|_, _, cx| cx.open_url("https://github.com/inane-tools/sakura"))),
+                        .child(small_icon_button("about-source", "Source", "code", Tone::Plain).on_click(|_, _, cx| cx.open_url("https://github.com/muimidev/cherry"))),
                 ),
         );
         let sub = |text: &'static str| div().text_size(u(14.)).font_weight(FontWeight::SEMIBOLD).text_color(th.white(1.)).child(text);

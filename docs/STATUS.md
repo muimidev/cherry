@@ -3,7 +3,7 @@
 3.0.0, written 2026-12-26 and not released yet: Cherry's interface on a native Rust engine, with no browser running. The release
 candidates were called Sakura.
 
-It will be released in `inane-tools/cherry`, before Cherry 2.5.0 and not marked as the latest release: Cherry 2's updater needs that mark
+It will be released in `muimidev/cherry`, before Cherry 2.5.0 and not marked as the latest release: Cherry 2's updater needs that mark
 on one of its own.
 
 ## Works, checked against the real service without an account
@@ -58,12 +58,12 @@ pair supplied by hand.
 Playlist cover upload, tested only against a stand-in server. YouTube may take a while to show a new cover.
 
 Updating from inside the app: downloading and checking the file is tested. It looks
-for `Cherry-X.Y.Z-setup.exe` (Linux: see below) in the releases of `inane-tools/cherry`, asked for by the
+for `Cherry-X.Y.Z-setup.exe` (Linux: see below) in the releases of `muimidev/cherry`, asked for by the
 repository's number so that renaming the account is safe; without it, Download opens the page.
 Candidates are tagged like `v3.0-rc1`, are `3.0.0-rc1` in `Cargo.toml` and are marked as pre-releases. Only candidates
 are offered other candidates; finished versions are offered to everyone. Cherry 2's releases are in
 the same place, and its updater needs one of them marked as the latest. Release candidates look in
-`inane-tools/sakura` for files called Sakura, so for them Download opens a release's page there.
+`muimidev/sakura` for files called Sakura, so for them Download opens a release's page there.
 
 Choosing and switching channels, the profile page, and creating, editing, deleting, filling and saving playlists.
 
