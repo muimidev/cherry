@@ -14,7 +14,7 @@
   import { fly } from '$lib/ui/transitions';
   import { cubicIn, quintOut } from 'svelte/easing';
   import logoUrl from '$lib/assets/logo.png';
-  import inaneMark from '$lib/assets/inane-mark.webp';
+  import muimiMark from '$lib/assets/muimi-mark.webp';
   import Spinner from './Spinner.svelte';
   import MigrationDialog from './MigrationDialog.svelte';
 
@@ -291,7 +291,7 @@
   </div>
 
   <span class="absolute bottom-5 left-6 text-[11px] tabular-nums text-zinc-500" data-gate-version>{versionLine}</span>
-  <img src={inaneMark} alt="inane.tools" width="192" height="177" class="absolute bottom-5 right-6 h-7 w-auto opacity-80" />
+  <img src={muimiMark} alt="muimi" width="384" height="357" class="absolute bottom-5 right-6 h-7 w-auto opacity-80" />
 </div>
 
 {#if migrationOpen}

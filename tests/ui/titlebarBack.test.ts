@@ -211,7 +211,9 @@ it('shows and hides the queue sidebar from a button beside the account picture, 
   expect(toggle()).toBeNull(); // no room for the sidebar
   (queueSidebarFits as ReturnType<typeof writable>).set(true);
   (queueSidebarVisible as ReturnType<typeof writable>).set(true); flushSync();
-  expect(toggle()!.nextElementSibling!.getAttribute('aria-label')).toBe('Main menu');
+  // Only the final-version notice's button sits between them.
+  expect(toggle()!.nextElementSibling!.hasAttribute('data-final-notice-button')).toBe(true);
+  expect(toggle()!.nextElementSibling!.nextElementSibling!.getAttribute('aria-label')).toBe('Main menu');
   expect(toggle()!.getAttribute('aria-pressed')).toBe('true');
   toggle()!.click();
   expect(updateSettings).toHaveBeenLastCalledWith({ queueCollapsed: true });
@@ -282,4 +284,18 @@ it('shows new developer log entries in a pill just before the queue sidebar butt
   playerExpanded.set(true); flushSync();
   expect(target.querySelector('[data-dev-log-pill]')).toBeNull();
   clearDevLog(); (queueSidebarFits as ReturnType<typeof writable>).set(false);
+});
+
+it('has an exclamation button just left of the account picture that opens the final-version notice', async () => {
+  const { finalNoticeOpen } = await import('../../src/lib/app/services/finalNotice');
+  finalNoticeOpen.set(false);
+  const button = target.querySelector<HTMLButtonElement>('[data-final-notice-button]')!;
+  expect(button.nextElementSibling?.getAttribute('aria-label')).toBe('Main menu');
+  expect(button.querySelector('i')!.classList.contains('ph-exclamation-mark')).toBe(true);
+  button.click(); flushSync();
+  expect(button.getAttribute('aria-expanded')).toBe('true');
+  finalNoticeOpen.set(false);
+  // Like the account button, it leaves the bar to the big player.
+  playerExpanded.set(true); flushSync();
+  expect(target.querySelector('[data-final-notice-button]')).toBeNull();
 });

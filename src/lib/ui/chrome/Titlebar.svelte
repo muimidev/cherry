@@ -13,6 +13,7 @@
   import { artwork } from '$lib/ui/actions/artwork';
   import PlayerViewTabs from '$lib/ui/components/PlayerViewTabs.svelte';
   import VideoControls from '$lib/ui/components/VideoControls.svelte';
+  import { finalNoticeOpen, openFinalNotice } from '$lib/app/services/finalNotice';
   import { pageActions } from '$lib/app/services/pageActions';
   import logoUrl from '$lib/assets/logo.png';
   import { playerExpanded, playerTabsBelow, sidebarDrawerOpen } from '$lib/app/services/layout';
@@ -339,6 +340,14 @@
       </button>
     {/if}
     {#if !minimal && !overPlayer}
+      <!-- Reopens the final-version notice (FinalNoticeDialog). -->
+      <button
+        class="cherry-nav-button flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-base leading-none text-[var(--color-accent2)] transition-colors"
+        title="A new Cherry is coming" aria-label="About the new Cherry" aria-haspopup="dialog" aria-expanded={$finalNoticeOpen}
+        data-final-notice-button onclick={openFinalNotice}
+      >
+        <i class="ph ph-exclamation-mark block leading-none" aria-hidden="true"></i>
+      </button>
       <AccountButton shape="round" menuAlign="right" />
     {/if}
     {#if isDesktop() && windows && $settingsStore.windowControls}

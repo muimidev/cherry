@@ -6,6 +6,8 @@
 
 <header class="relative shrink-0 px-6 pb-6 pt-6">
   <div class="pr-8">
+    <!-- Optional artwork above the title. -->
+    <slot />
     <h2 class="text-[26px] font-extrabold tracking-tight text-white sm:text-[32px]">{title}</h2>
     {#if description}
       <p class="mt-1 text-[12px] leading-relaxed text-zinc-500">{description}</p>

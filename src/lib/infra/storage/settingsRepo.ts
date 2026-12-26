@@ -113,6 +113,8 @@ export interface CherrySettings {
   defaultPlaylistTitle: string;
   /** Allow opening DevTools from Settings → Experimental → DevTools (off by default). */
   devToolsEnabled: boolean;
+  /** The final-Electron-version notice was closed; it opens by itself once. */
+  finalNoticeSeen: boolean;
   /** Last.fm scrobbling; the session key/username come from the auth flow. */
   lastfmEnabled: boolean;
   lastfmApiKey: string;
@@ -182,6 +184,7 @@ export const DEFAULT_SETTINGS: CherrySettings = {
   defaultPlaylistBrowseId: '',
   defaultPlaylistTitle: '',
   devToolsEnabled: false,
+  finalNoticeSeen: false,
   lastfmEnabled: false,
   lastfmApiKey: '',
   lastfmApiSecret: '',

@@ -9,7 +9,7 @@
 
 <!-- About Cherry is its own page (from the account menu, or the link at the
      end of Settings): the Cherry header, the disclaimer, the credits and the
-     inane.tools sign-off are things to read rather than settings (Updates
+     muimi sign-off are things to read rather than settings (Updates
      stays in Settings). The signed-out Settings panel still shows them inline,
      because this page sits behind the sign-in gate.
 

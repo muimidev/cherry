@@ -15,7 +15,7 @@ export function createLastfm({ fetchImpl = globalThis.fetch, timeoutMs = 20000 }
     const params = { ...extra, api_key: apiKey, method };
     const body = new URLSearchParams({ ...params, api_sig: lastfmSignature(params, secret), format: 'json' });
     // Fixed endpoint; never redirect session keys to another host.
-    const response = await fetchImpl(API, { method: 'POST', body, redirect: 'error', signal: AbortSignal.timeout(timeoutMs), headers: { 'content-type': 'application/x-www-form-urlencoded;charset=UTF-8', 'user-agent': 'Cherry Electron (https://inane.tools)' } });
+    const response = await fetchImpl(API, { method: 'POST', body, redirect: 'error', signal: AbortSignal.timeout(timeoutMs), headers: { 'content-type': 'application/x-www-form-urlencoded;charset=UTF-8', 'user-agent': 'Cherry Electron (https://muimi.dev)' } });
     const chunks = []; let size = 0;
     for await (const chunk of response.body ?? []) {
       size += chunk.length;

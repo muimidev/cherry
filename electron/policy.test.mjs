@@ -37,7 +37,7 @@ test('IPC trusts only the app renderer origin', () => {
   assert.equal(trustedRenderer('http://localhost:1423/', 'http://127.0.0.1:1423'), false);
 });
 test('external links cannot invoke file or shell protocols', () => {
-  assert.equal(externalUrl('https://inane.tools'), 'https://inane.tools/');
+  assert.equal(externalUrl('https://muimi.dev'), 'https://muimi.dev/');
   for (const value of ['file:///C:/Windows', 'javascript:alert(1)', 'shell:AppsFolder']) assert.throws(() => externalUrl(value));
 });
 

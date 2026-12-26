@@ -13,7 +13,7 @@ Keep dynamic icons as full class strings so their names are visible to the
 style generator. `npm run icons:generate` refreshes `src/lib/ui/icons.css`;
 dev/build scripts run it automatically. Only used glyph selectors and three
 WOFF2 files ship, without external requests or fallback font formats. Windows
-caption buttons retain their native Segoe glyphs. The inane footer keeps the
+caption buttons retain their native Segoe glyphs. The muimi footer keeps the
 original GitHub and X brand marks as inline SVGs; it does not load Boxicons fonts.
 
 Linux uses Electron's native Window Controls Overlay for system button placement
@@ -59,7 +59,9 @@ GitHub Actions runs typecheck, Vitest and Node tests on Windows, Linux and macOS
 builds NSIS/AppImage/Flatpak and Apple Silicon/Intel DMGs, and smoke-tests the
 packaged Windows and macOS apps. Release jobs validate updater assets and require
 both DMGs before publication. macOS uses manual updates; see [MACOS.md](MACOS.md).
-Windows and AppImage use electron-updater with opt-in download/install.
+2.5.0 is the final Electron version and never checks for updates
+(`UPDATES_RETIRED` in `electron/updates.mjs`). Its feed files are still published:
+2.4.2 and older use them, with opt-in download/install, to reach 2.5.0.
 See RELEASING.md and MIGRATION.md before publishing or changing the feed.
 Do not reuse the Tauri updater key or feed.
 

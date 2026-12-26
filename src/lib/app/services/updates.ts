@@ -4,7 +4,7 @@ import { playerStore, toggle } from './player';
 import { flushQueue } from './queuePersistence';
 import { flushSettings } from '$lib/infra/storage/settingsRepo';
 
-type Environment = 'windows' | 'appimage' | 'flatpak' | 'manual' | 'development';
+type Environment = 'windows' | 'appimage' | 'flatpak' | 'manual' | 'retired' | 'development';
 export type Phase = 'idle' | 'checking' | 'current' | 'available' | 'downloading' | 'ready' | 'installing' | 'error';
 export interface UpdateState {
   environment: Environment; initialized: boolean; phase: Phase;
@@ -45,12 +45,6 @@ export async function installUpdate(): Promise<void> {
     await flushSettings();
     await run('updater_install');
   } catch (error) { updateStore.update(s => ({ ...s, error: errorMessage(error) })); }
-}
-export function startUpdateChecks(): () => void {
-  const check = () => { void checkUpdates(); };
-  const timer = setTimeout(check, 5000);
-  const interval = setInterval(check, 4 * 60 * 60 * 1000);
-  return () => { clearTimeout(timer); clearInterval(interval); };
 }
 
 // --- Spoofed updates (Experimental → DevTools) --------------------------------

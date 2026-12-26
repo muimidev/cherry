@@ -23,7 +23,7 @@ it('anchors to its trigger, displays version, navigates by keyboard and dispatch
     expect(menu.style.top).toBe('58px');
     expect(menu.textContent).toContain('v2.0.0 · Furano');
     expect(menu.querySelector('img[alt="Cherry"]')).not.toBeNull();
-    expect(menu.querySelector('img[alt="inane"]')).toBeNull();
+    expect(menu.querySelector('img[alt="muimi"]')).toBeNull();
     expect(menu.querySelector('button img')?.getAttribute('src')).toBe('https://example.test/avatar.png');
     const buttons = menu.querySelectorAll('button');
     expect(document.activeElement).toBe(buttons[1]);

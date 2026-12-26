@@ -10,7 +10,7 @@ There is no destination picker, wizard or completion page. NSIS handles
 replacement, shortcuts and uninstall; updates use the same engine silently.
 Uninstall keeps app data.
 
-The 2.0 shortcut is **inane → Cherry** in the Start menu (`menuCategory: inane`).
+The 2.0 shortcut is **muimi → Cherry** in the Start menu (`menuCategory: muimi`).
 Desktop shortcut creation is disabled to avoid overwriting the legacy Tauri
 shortcut. Keep the Electron app ID and profile name unchanged so updates still
 find their installation and credentials. Test coexistence with Tauri and
@@ -107,7 +107,9 @@ Draft releases are invisible to the normal updater until published.
 
 Test the previous Electron release -> candidate from installed NSIS and real AppImage builds:
 check, download, disconnect/retry, restart/install, verify version and preserved
-settings/queue/login. The updater checks at startup and every four hours but
+settings/queue/login. From 2.5.0 on the updater is off (`UPDATES_RETIRED`), but
+its feed must still be published so 2.4.2 and older can update to 2.5.0. In
+those versions the updater checks at startup and every four hours but
 never downloads automatically or installs on ordinary quit. A downloaded
 update is installed only after the user chooses Install and restart.
 

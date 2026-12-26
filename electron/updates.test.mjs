@@ -10,9 +10,13 @@ function fixture() {
   const updates = createUpdates({ environment: 'windows', loadUpdater: async () => engine, emit: s => events.push(s), beforeInstall: async () => { flushed++; } });
   return { engine, updates, events, installed: () => installed };
 }
-test('only packaged Windows and real AppImages self-update; Flatpak never does', () => {
-  assert.equal(updateEnvironment({ packaged: true, platform: 'win32' }), 'windows');
-  assert.equal(updateEnvironment({ packaged: true, platform: 'linux', env: { APPIMAGE: '/app' } }), 'appimage');
+test('the final Electron version never self-updates on Windows or AppImage', () => {
+  assert.equal(updateEnvironment({ packaged: true, platform: 'win32' }), 'retired');
+  assert.equal(updateEnvironment({ packaged: true, platform: 'linux', env: { APPIMAGE: '/app' } }), 'retired');
+});
+test('without retirement, only packaged Windows and real AppImages self-update; Flatpak never does', () => {
+  assert.equal(updateEnvironment({ packaged: true, platform: 'win32', retired: false }), 'windows');
+  assert.equal(updateEnvironment({ packaged: true, platform: 'linux', env: { APPIMAGE: '/app' }, retired: false }), 'appimage');
   assert.equal(updateEnvironment({ packaged: true, platform: 'linux', env: { FLATPAK_ID: 'app', APPIMAGE: '/app' } }), 'flatpak');
   assert.equal(updateEnvironment({ packaged: false, platform: 'win32' }), 'development');
   assert.equal(updateEnvironment({ packaged: true, smoke: true, platform: 'win32' }), 'development');
@@ -44,8 +48,8 @@ test('coalesces concurrent checks and allows retry after network/download failur
   f.engine.downloadUpdate = async () => f.engine.emit('update-downloaded', { version: '1.7.2' });
   await f.updates.download(); assert.equal(f.updates.state().phase, 'ready');
 });
-test('managed/development installs never load an updater or offer executable installation', async () => {
-  for (const environment of ['flatpak', 'development', 'manual']) {
+test('retired/managed/development installs never load an updater or offer executable installation', async () => {
+  for (const environment of ['retired', 'flatpak', 'development', 'manual']) {
     const updates = createUpdates({ environment, loadUpdater: () => { throw Error('must not run'); }, emit: () => {} });
     await updates.check(); assert.equal(updates.state().phase, 'idle');
     assert.throws(() => updates.download(), /Check/); await assert.rejects(updates.install());

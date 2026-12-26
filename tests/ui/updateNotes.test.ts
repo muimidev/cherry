@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { mount, unmount, tick } from 'svelte';
-import { writable } from 'svelte/store';
+import { get, writable } from 'svelte/store';
 vi.hoisted(() => { Object.assign(globalThis, { __APP_VERSION__: '2.3.0' }); });
 vi.mock('../../src/lib/app/services/updates', () => ({
   updateStore: writable({ environment: 'windows', initialized: true, phase: 'available', version: '2.0.1',
@@ -28,6 +28,16 @@ it('formats notes only when expanded, keeps them during download, and opens link
   expect(details.isConnected).toBe(true);
   target.querySelector('a')!.click();
   expect(openUrl).toHaveBeenCalledWith('https://github.com/inane-tools/cherry/releases');
+});
+
+it('says this is the final version and offers no update once updates are retired', async () => {
+  const before = get(updateStore);
+  updateStore.set({ ...before, environment: 'retired', phase: 'idle', version: '', notes: '' }); await tick();
+  expect(target.textContent).toContain('final Electron version');
+  expect([...target.querySelectorAll('button')].map(button => button.textContent?.trim())).toEqual(['cherry.muimi.dev']);
+  target.querySelector<HTMLButtonElement>('[data-update-website]')!.click();
+  expect(openUrl).toHaveBeenCalledWith('https://cherry.muimi.dev');
+  updateStore.set(before);
 });
 
 it('marks a spoofed update as spoofed, so it is never taken for a real one', async () => {

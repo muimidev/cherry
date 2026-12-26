@@ -1,12 +1,11 @@
 # Status
 
-Last updated 2026-12-17. Current release: **2.4.1 Wakkanai** (tag `v2.4.1`,
-pushed 2026-12-12); **2.4.2** prepared (version, CHANGELOG, metainfo and
-docs/releases/2.4.2.md done; not committed or tagged).
-Test baseline (2026-12-17, Windows): typecheck clean; 683 unit + 194 UI + 112
+Last updated 2026-12-26. Current release: **2.4.2 Wakkanai** (tag `v2.4.2`,
+2026-12-17). In progress: **2.5.0 Abashiri**, the final Electron version
+(the Rust rewrite, Sakura, replaces it).
+Test baseline (2026-12-26, Windows): typecheck clean; 685 unit + 201 UI + 113
 node tests passing, with 1 platform-only node test skipped (the Windows-only
-test on Linux, the KDE MPRIS test on Windows); `npm run test:smoke` last
-passed 2026-12-12 (not re-run for the 2.4.2 lyrics work).
+test on Linux, the KDE MPRIS test on Windows); `npm run test:smoke` passes.
 
 ## Done
 
@@ -120,6 +119,28 @@ passed 2026-12-12 (not re-run for the 2.4.2 lyrics work).
   revalidation, sandboxed renderer, CSP) looked solid.
 
 ## In progress
+
+- 2.5.0 Abashiri (started 2026-12-25; on the local branch `electron`, not
+  pushed or released):
+  - Done: visual rebrand from inane.tools to muimi / muimi.dev (About, welcome
+    screen, Discord, Last.fm user agent, Start menu folder, author/homepage,
+    README, LICENSE). `muimi-mark.webp` is the website's outlined blossom;
+    `MuimiLinks.svelte` replaces InaneLinks, X is icon-only; the unused
+    `inane.svg` is gone. The README screenshot is now in `docs/`.
+  - Kept on purpose (see DECISIONS): app ID, metainfo filename, migration
+    paths, `inane-tools` GitHub and X URLs.
+  - Done: final-version notice. `services/finalNotice.ts` opens
+    `FinalNoticeDialog.svelte` once in the signed-in app (setting
+    `finalNoticeSeen`, saved on close); the title bar's exclamation button,
+    left of the avatar, reopens it. Its song row plays `FAREWELL_TRACK`
+    (Daft Punk, One More Time) and closes it.
+  - Done (2026-12-26): updater off (`UPDATES_RETIRED` in `electron/updates.mjs`,
+    environment `retired`); the startup/4-hour checks are gone and Settings →
+    Updates points to cherry.muimi.dev. A bug found after release cannot reach 2.5.0
+    users through the app. `latest*.yml` must still be published for 2.4.2.
+  - If the GitHub account is renamed: FlatPark's registered `source_url` must
+    change too, or its webhook refuses our release ping (403); its twice-daily
+    check follows GitHub's redirect. Then update `build.publish.owner` and links.
 
 - 2.4.0 Wakkanai (started 2026-12-01). Release docs written 2026-12-10:
   CHANGELOG `[2.4.0] — 2026-12-10` (the Unreleased notes folded into one
@@ -1157,7 +1178,18 @@ passed 2026-12-12 (not re-run for the 2.4.2 lyrics work).
 
 ## Next
 
-- Before tagging 2.4.2: run `npm run test:smoke` and check romaji in the
+- Cherry 3.0.0 is released first, in this repository, with GitHub's "latest"
+  mark off (steps: `docs/MOVING.md` in `sakura`). Then 2.5.0, from the branch
+  `electron`, tagged there: `main` holds Cherry 3 by then. Pushes to `electron`
+  run no CI, and the manual publish fallback has to run on this branch. After
+  the account rename, set `build.publish.owner` first or publishing fails.
+  2.5.0 stays "latest" so 2.4.2 and older still find it. Keep the profile
+  folder, settings keys and encrypted file formats: Cherry 3 imports them.
+- Release 2.5.0 only once muimi.dev and cherry.muimi.dev are live: date the CHANGELOG entry, add the
+  metainfo `<release>`, finish docs/releases/2.5.0.md, push main (the README
+  links to muimi.dev) and tag. Check that updating from 2.4.2 moves the Start
+  menu shortcut to muimi.
+- Not confirmed since 2.4.2: romaji in the
   packaged app (dictionary over `cherry://app/kuromoji/`), Discord art on a
   music video, the Settings default playlist art and the big player's Queue
   with art (not seen on screen; the browser pane stops at the disclaimer).

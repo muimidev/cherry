@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import ReleaseNotes from './ReleaseNotes.svelte';
+  import { openUrl } from '$lib/desktop/opener';
   import { updateStore, updateSpoofed, initializeUpdates, checkUpdates, downloadUpdate, installUpdate } from '$lib/app/services/updates';
   import { releaseCodename } from '$lib/app/services/release';
   import logoUrl from '$lib/assets/logo.png';
@@ -34,8 +35,7 @@
         </p>
         <p class="text-[11px] leading-snug text-zinc-400">
           {#if !$updateStore.initialized}Loading update support…
-          {:else if $updateStore.environment === 'flatpak'}Update through your software manager or Flatpak repository. GitHub bundles can be installed manually.
-          {:else if !supported}Updates are available in installed Windows and AppImage releases; development builds do not install updates.
+          {:else if !supported}This is the final Electron version of Cherry, so it doesn’t check for updates. The new Rust version is a separate download from <button class="text-zinc-300 underline-offset-2 hover:underline" data-update-website onclick={() => { void openUrl('https://cherry.muimi.dev').catch(() => {}); }}>cherry.muimi.dev</button>.
           {:else if $updateStore.phase === 'checking'}Checking for updates…
           {:else if $updateStore.phase === 'current'}You’re up to date.
           {:else if $updateStore.phase === 'available'}A new version is available.

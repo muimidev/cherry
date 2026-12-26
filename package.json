@@ -1,6 +1,6 @@
 {
   "name": "cherry",
-  "version": "2.4.2",
+  "version": "2.5.0",
   "private": true,
   "description": "Cherry — a desktop YouTube Music player",
   "type": "module",
@@ -61,7 +61,7 @@
   },
   "productName": "Cherry",
   "main": "electron/main.mjs",
-  "author": "inane.tools",
+  "author": "muimi",
   "repository": {
     "type": "git",
     "url": "https://github.com/inane-tools/cherry.git"
@@ -99,7 +99,7 @@
       "runAfterFinish": true,
       "deleteAppDataOnUninstall": false,
       "createDesktopShortcut": false,
-      "menuCategory": "inane",
+      "menuCategory": "muimi",
       "shortcutName": "Cherry",
       "installerHeaderIcon": "build/install-cherry.ico"
     },
@@ -205,5 +205,5 @@
       "executableName": "Cherry"
     }
   },
-  "homepage": "https://inane.tools"
+  "homepage": "https://muimi.dev"
 }

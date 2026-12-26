@@ -1,6 +1,6 @@
 # Contributors
 
-Cherry is built by [inane.tools](https://inane.tools).
+Cherry is built by [muimi](https://muimi.dev).
 
 ## Thanks
 

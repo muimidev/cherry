@@ -29,7 +29,7 @@ export function buildActivity(payload, now = Math.floor(Date.now() / 1000)) {
   const artist = clip(payload.artist, 128 - Buffer.byteLength(marker));
   if (artist || payload.isPaused) activity.state = artist ? artist + marker : 'Paused';
   if (typeof payload.artwork === 'string' && payload.artwork.startsWith('https://') && payload.artwork.length < 2048) {
-    activity.assets = { large_image: payload.artwork, small_image: 'cherry', small_text: 'Cherry · inane.tools', small_url: 'https://inane.tools' };
+    activity.assets = { large_image: payload.artwork, small_image: 'cherry', small_text: 'Cherry · muimi', small_url: 'https://muimi.dev' };
     if (typeof payload.videoId === 'string' && /^[a-zA-Z0-9_-]{1,256}$/.test(payload.videoId)) activity.assets.large_url = 'https://www.youtube.com/watch?v=' + payload.videoId;
     if (payload.album) activity.assets.large_text = clip(payload.album);
   }

@@ -9,17 +9,17 @@
   // by the asset protocol, which can 404 in the window right after the cache is
   // cleared. A build-time import always resolves to a real, versioned URL.
   import logoUrl from '$lib/assets/logo.png';
-  // The same flower mark as the inane.tools website's header.
-  import inaneLogo from '$lib/assets/inane-mark.webp';
+  // The same flower mark as the muimi.dev website's header.
+  import muimiLogo from '$lib/assets/muimi-mark.webp';
   import githubMark from '$lib/assets/github.svg?raw';
-  import InaneLinks from '$lib/ui/components/InaneLinks.svelte';
+  import MuimiLinks from '$lib/ui/components/MuimiLinks.svelte';
   import { cityPhotoFor } from '$lib/app/services/cityPhotos';
 
   /** The About page's large layout; the Settings panel keeps the compact card. */
   export let hero = false;
 
-  /** As on the inane.tools front page. */
-  const INANE_TAGLINE = 'fully automated selfish and hedonistic software development';
+  /** As on the muimi.dev front page. */
+  const MUIMI_TAGLINE = 'fully automated selfish and hedonistic software development';
 
   $: cityPhoto = cityPhotoFor(releaseCodename(__APP_VERSION__));
 
@@ -37,7 +37,7 @@
     <span class="flex h-4 w-4 items-center justify-center [&>svg]:h-4 [&>svg]:w-4" aria-hidden="true">{@html githubMark}</span>
     Releases
   </button>
-  <!-- Cherry's own repository (the footer's GitHub link is inane.tools'). -->
+  <!-- Cherry's own repository (the footer's GitHub link is muimi's account). -->
   <button
     class="cherry-settings-button"
     title="Cherry's source on GitHub"
@@ -86,9 +86,9 @@
     </div>
 
     <div class="mt-4 flex items-center justify-between gap-3 border-t border-white/[0.06] pt-4">
-      <InaneLinks />
-      <!-- The website's full-colour mark (transparent), never inverted. -->
-      <img src={inaneLogo} alt="inane.tools" width="192" height="177" class="h-7 w-auto shrink-0" />
+      <MuimiLinks />
+      <!-- The website's full-colour mark (white outline, transparent), never inverted. -->
+      <img src={muimiLogo} alt="muimi" width="384" height="357" class="h-7 w-auto shrink-0" />
     </div>
   </section>
 {/if}
@@ -160,17 +160,17 @@
   </SettingsSection>
 
   {#if hero}
-    <!-- The inane.tools sign-off ends the page, as a card like the sections. -->
+    <!-- The muimi sign-off ends the page, as a card like the sections. -->
     <footer data-about-footer class="cherry-card rounded-xl bg-[var(--color-card)] px-5 py-4">
       <div data-about-footer-row class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <div class="flex min-w-0 items-center gap-3">
-          <!-- The website's full-colour mark (transparent), never inverted. -->
-          <img src={inaneLogo} alt="inane.tools" width="192" height="177" class="h-7 w-auto shrink-0" />
-          <!-- The tagline from the inane.tools front page. -->
-          <p data-about-tagline class="text-[13px] font-bold text-white">“{INANE_TAGLINE}”</p>
+          <!-- The website's full-colour mark (white outline, transparent), never inverted. -->
+          <img src={muimiLogo} alt="muimi" width="384" height="357" class="h-7 w-auto shrink-0" />
+          <!-- The tagline from the muimi.dev front page. -->
+          <p data-about-tagline class="text-[13px] font-bold text-white">“{MUIMI_TAGLINE}”</p>
         </div>
         <!-- ml-auto keeps the links at the right even when they wrap below. -->
-        <div class="ml-auto"><InaneLinks /></div>
+        <div class="ml-auto"><MuimiLinks /></div>
       </div>
     </footer>
   {/if}

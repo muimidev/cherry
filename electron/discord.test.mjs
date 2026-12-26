@@ -38,7 +38,7 @@ test('builds listening presence with artwork links, clocks and paused state', ()
   assert.equal(activity.type, 2); assert.equal(activity.status_display_type, 2);
   assert.deepEqual(activity.timestamps, { start: 960, end: 1160 });
   assert.equal(activity.assets.large_url, 'https://www.youtube.com/watch?v=video-id');
-  assert.equal(activity.assets.small_url, 'https://inane.tools');
+  assert.equal(activity.assets.small_url, 'https://muimi.dev');
   const paused = buildActivity({ ...payload, isPlaying: false, isPaused: true, statusDisplay: 'state' }, 1000);
   assert.equal(paused.state, 'Artist · Paused'); assert.equal(paused.status_display_type, 1);
   assert.deepEqual(paused.timestamps, { start: 1000, end: 1000 });

@@ -2,24 +2,24 @@
   import { openExternal } from '$lib/ui/views/settings/openExternal';
   import githubMark from '$lib/assets/github.svg?raw';
 
-  // Flat links to inane.tools' accounts. Only X shows its handle; the website
-  // and GitHub are icons, named by their title (and aria-label).
+  // Flat links to muimi's accounts, as icons named by their title (and
+  // aria-label). The X and GitHub accounts still have their inane names.
   const LINKS = [
-    { id: 'x', label: '@inanetools', title: 'inane.tools on X', url: 'https://x.com/inanetools' },
-    { id: 'website', label: '', title: 'The inane.tools website', url: 'https://inane.tools' },
-    { id: 'github', label: '', title: 'inane.tools on GitHub', url: 'https://github.com/inane-tools' },
+    { id: 'x', title: 'muimi on X', url: 'https://x.com/inanetools' },
+    { id: 'website', title: 'The muimi website', url: 'https://muimi.dev' },
+    { id: 'github', title: 'muimi on GitHub', url: 'https://github.com/inane-tools' },
   ] as const;
 </script>
 
-<!-- inane.tools on X, its website and its GitHub account: on the About page's
+<!-- muimi on X, its website and its GitHub account: on the About page's
      footer and the compact card in the signed-out Settings panel. -->
 <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
   {#each LINKS as link (link.id)}
     <button
       data-link={link.id}
-      class="flex h-7 items-center gap-1.5 text-[12px] font-medium text-zinc-400 transition-colors hover:text-white {link.label ? '' : 'w-7 justify-center'}"
+      class="flex h-7 w-7 items-center justify-center text-zinc-400 transition-colors hover:text-white"
       title={link.title}
-      aria-label={link.label ? undefined : link.title}
+      aria-label={link.title}
       onclick={() => openExternal(link.url)}
     >
       {#if link.id === 'x'}
@@ -33,7 +33,6 @@
       {:else}
         <span class="flex h-4 w-4 items-center justify-center [&>svg]:block [&>svg]:h-full [&>svg]:w-full" aria-hidden="true">{@html githubMark}</span>
       {/if}
-      {link.label}
     </button>
   {/each}
 </div>

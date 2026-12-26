@@ -34,7 +34,7 @@ For migration changes, manually test using disposable Tauri profiles on
 Windows and Linux (including Flatpak). Confirm restored pins, folders, theme,
 YouTube account/brand channel and Last.fm scrobbling after restart. Check missing
 or locked keyrings and expired Google cookies. Verify the Start menu retains
-the legacy shortcut while adding `inane/Cherry`. Also verify that an ordinary
+the legacy shortcut while adding `muimi/Cherry`. Also verify that an ordinary
 Electron update preserves settings, queue and credentials.
 
 The current electron-builder dependency tree reports moderate development-only

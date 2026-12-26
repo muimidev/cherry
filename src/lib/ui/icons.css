@@ -99,6 +99,9 @@
 .ph.ph-download-simple:before {
   content: "\e20c";
 }
+.ph.ph-exclamation-mark:before {
+  content: "\ee44";
+}
 .ph.ph-eye:before {
   content: "\e220";
 }
@@ -381,6 +384,9 @@
 }
 .ph-fill.ph-download-simple:before {
   content: "\e20c";
+}
+.ph-fill.ph-exclamation-mark:before {
+  content: "\ee44";
 }
 .ph-fill.ph-eye:before {
   content: "\e220";
@@ -778,6 +784,14 @@
 }
 .ph-duotone.ph-download-simple:after {
   content: "\e20d";
+  margin-left: -1em;
+}
+.ph-duotone.ph-exclamation-mark:before {
+  content: "\ee44";
+  opacity: 0.2;
+}
+.ph-duotone.ph-exclamation-mark:after {
+  content: "\ee45";
   margin-left: -1em;
 }
 .ph-duotone.ph-eye:before {

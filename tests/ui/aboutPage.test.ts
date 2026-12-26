@@ -23,7 +23,7 @@ it('is a page titled About Cherry', () => {
   expect(target.querySelector('h1')?.textContent?.trim()).toBe('About Cherry');
 });
 
-it('orders About as the Cherry header, then the disclaimer, Contributors & Open Source and the inane.tools card together', () => {
+it('orders About as the Cherry header, then the disclaimer, Contributors & Open Source and the muimi card together', () => {
   const heading = (text: string) => [...target.querySelectorAll('h2')].find(h => h.textContent?.trim().startsWith(text))!;
   const follows = (a: Node, b: Node) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
   const sections = target.querySelector('[data-about-sections]')!;
@@ -50,10 +50,10 @@ it('lists the contributors above the open source projects, with the outside comm
   expect(avatar.getAttribute('src')).not.toMatch(/^https?:/);
 });
 
-it('signs the page with the inane tools logo, and leaves Updates to Settings', () => {
-  const logo = target.querySelector<HTMLImageElement>('[data-about-footer] img[alt="inane.tools"]')!;
-  expect(logo.getAttribute('src')).toMatch(/inane-mark\.webp/); // the website's mark
-  expect(logo.classList.contains('inane-wordmark')).toBe(false); // a colour logo: never inverted
+it('signs the page with the muimi logo, and leaves Updates to Settings', () => {
+  const logo = target.querySelector<HTMLImageElement>('[data-about-footer] img[alt="muimi"]')!;
+  expect(logo.getAttribute('src')).toMatch(/muimi-mark\.webp/); // the website's mark
+  expect(logo.classList.contains('muimi-wordmark')).toBe(false); // a colour logo: never inverted
   expect(target.querySelector('#settings-updates')).toBeNull();
   expect([...target.querySelectorAll('h2')].map(h => h.textContent?.trim())).not.toContain('Updates');
 });
@@ -66,24 +66,23 @@ it('opens with a hero: a large app icon beside the name, version and links', () 
   expect(icon.classList.contains('h-28')).toBe(true);
   expect(hero.querySelector('h2')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Cherry 2.3 Nayoro');
   expect(hero.querySelector('[title="Releases on GitHub"]')).not.toBeNull();
-  // The inane.tools links and logo are the footer's, not the hero's.
-  expect(hero.querySelector('[data-link], img[alt="inane.tools"], canvas')).toBeNull();
+  // The muimi links and logo are the footer's, not the hero's.
+  expect(hero.querySelector('[data-link], img[alt="muimi"], canvas')).toBeNull();
   // The page title is for screen readers; the title bar already says About Cherry.
   expect(target.querySelector('h1')?.classList.contains('sr-only')).toBe(true);
 });
 
-it('ends with the inane.tools card, and has no background animation', () => {
+it('ends with the muimi card, and has no background animation', () => {
   // Version 2.3 is Nayoro, which has no city photo: no canvas at all.
   expect(target.querySelector('canvas')).toBeNull();
   const footer = target.querySelector<HTMLElement>('[data-about-footer]')!;
   // Just the logo and the links: no "Made by" label.
-  expect(footer.querySelector('img[alt="inane.tools"]')).not.toBeNull();
+  expect(footer.querySelector('img[alt="muimi"]')).not.toBeNull();
   expect(footer.textContent).not.toMatch(/Made by/i);
-  // Flat links: only X shows its handle; the website and GitHub are named
-  // icons, and GitHub opens the inane.tools account, not Cherry's repo.
+  // Flat links: named icons, and GitHub opens muimi's account, not Cherry's repo.
   const links = [...footer.querySelectorAll<HTMLButtonElement>('[data-link]')];
-  expect(links.map(l => l.textContent?.trim())).toEqual(['@inanetools', '', '']);
-  expect(links.map(l => l.getAttribute('aria-label'))).toEqual([null, 'The inane.tools website', 'inane.tools on GitHub']);
+  expect(links.map(l => l.textContent?.trim())).toEqual(['', '', '']);
+  expect(links.map(l => l.getAttribute('aria-label'))).toEqual(['muimi on X', 'The muimi website', 'muimi on GitHub']);
   for (const link of links) expect(link.className).not.toMatch(/cherry-nav-button|rounded-full|\bbg-/);
   footer.querySelector<HTMLButtonElement>('[data-link="github"]')!.click();
   expect(openExternal).toHaveBeenLastCalledWith('https://github.com/inane-tools');
@@ -97,7 +96,7 @@ it('ends with the inane.tools card, and has no background animation', () => {
   const tagline = footer.querySelector<HTMLElement>('[data-about-tagline]')!;
   expect(tagline.textContent).toBe('“fully automated selfish and hedonistic software development”');
   expect(tagline.classList.contains('font-bold')).toBe(true);
-  expect(tagline.previousElementSibling?.getAttribute('alt')).toBe('inane.tools');
+  expect(tagline.previousElementSibling?.getAttribute('alt')).toBe('muimi');
   // A card like the sections above it, in the page's centred column (never
   // under the floating sidebar), with the links at the row's right end.
   expect(footer.classList.contains('bg-[var(--color-card)]')).toBe(true);

@@ -44,7 +44,7 @@
     <DataSettings bind:this={data} onCleared={() => account?.clearMessage()} />
     <ExperimentalSettings bind:open={openSections['settings-experimental']} />
     <!-- Updates stay in Settings; the About page is for reading. -->
-    <SettingsSection id="settings-updates" title="Updates" description="New versions of Cherry, checked at startup.">
+    <SettingsSection id="settings-updates" title="Updates" description="The version you have, and where to get the next one.">
       <UpdateSettings />
     </SettingsSection>
     {#if dialog}

@@ -5,17 +5,15 @@ custom interface. Your music, my way.
 
 > ### ℹ️ This version of Cherry will be discontinued and delisted soon + other changes
 > Once the rust rewrite of Cherry goes up, both the Cherry 1.0 (tauri) & 2.0 (electron) will be discontinued and removed from download.
-> There will be one final version of the Electron app, that will have a note about this too, and that will disable the update function from it
-> inane.tools will also be rebranding to muimi.dev (.tools domains are expensive)
+> inane.tools is now [muimi](https://muimi.dev) (.tools domains are expensive)
 > Rust version progress can be followed at: [Sakura](https://github.com/inane-tools/sakura)
 
 I didn’t like how YouTube Music looked or felt to use, and I couldn’t find an
 alternative I liked. So I made my own.
 
-Made by [inane.tools](https://inane.tools). More about Cherry at
-[inane.tools/cherry](https://inane.tools/cherry).
+Made by [muimi](https://muimi.dev).
 
-![Cherry](https://inane.tools/screenshot-compact.webp)
+![Cherry](docs/screenshot-compact.webp)
 
 > ### ⚠️ Disclaimer
 > Cherry is an unofficial client and is **not affiliated with, endorsed by, or
@@ -39,7 +37,7 @@ Made by [inane.tools](https://inane.tools). More about Cherry at
 - Use media keys, keyboard shortcuts and a sleep timer. Share what’s playing on
   Discord and scrobble to Last.fm.
 
-See [the website](https://inane.tools/cherry) for more, or the
+See [the website](https://muimi.dev) for more, or the
 [changelog](CHANGELOG.md) for what’s changed.
 
 ## Download
@@ -65,8 +63,8 @@ Get the latest version from [GitHub Releases](https://github.com/inane-tools/che
   Cherry isn’t on Flathub. See [the packaging guide](docs/RELEASING.md) for
   details.
 
-Windows and AppImage builds check GitHub for updates. FlatPark installs update
-with `flatpak update`. macOS and Flatpak bundle updates are installed manually.
+2.5.0 is the final Electron version and doesn’t check for updates. The new Rust
+version is a separate download from [cherry.muimi.dev](https://cherry.muimi.dev).
 
 **Coming from Cherry 1.x?** Keep it installed and close it before importing.
 Install the current version, then choose **Migrate from 1.x** on the welcome screen after accepting
@@ -95,7 +93,7 @@ Restart Electron after changing the main process or preload. For the rest, see
 
 ## Who built Cherry?
 
-Cherry is developed with LLMs, guided by [inane.tools](https://inane.tools).
+Cherry is developed with LLMs, guided by [muimi](https://muimi.dev).
 DeepSeek v4.1 Flash generated much of the original code through 1.4. Codex with
 GPT-6.1 Sol contributed from 1.4.2 to 2.2. Claude Code with Claude Opus 5.5 has
 contributed since 2.2.1.
@@ -109,4 +107,4 @@ The original Tauri app is preserved in
 
 ## License
 
-[MIT](LICENSE) © 2026 [inane.tools](https://inane.tools)
+[MIT](LICENSE) © 2026 [muimi](https://muimi.dev)

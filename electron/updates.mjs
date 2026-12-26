@@ -1,10 +1,15 @@
 /** Electron-only update lifecycle. The build embeds the GitHub publish target;
- * the renderer can never supply a feed URL, executable or install arguments. */
-export function updateEnvironment({ packaged, platform, env = {}, smoke = false }) {
+ * the renderer can never supply a feed URL, executable or install arguments.
+ *
+ * 2.5.0 is the final Electron version, so installed Windows and AppImage builds
+ * are 'retired': they never contact the feed. The feed itself is still published
+ * with the release, because 2.4.2 and older update to 2.5.0 through it. */
+const UPDATES_RETIRED = true;
+export function updateEnvironment({ packaged, platform, env = {}, smoke = false, retired = UPDATES_RETIRED }) {
   if (!packaged || smoke) return 'development';
   if (env.FLATPAK_ID) return 'flatpak';
-  if (platform === 'win32') return 'windows';
-  if (platform === 'linux' && env.APPIMAGE) return 'appimage';
+  if (platform === 'win32') return retired ? 'retired' : 'windows';
+  if (platform === 'linux' && env.APPIMAGE) return retired ? 'retired' : 'appimage';
   return 'manual';
 }
 export function createUpdates({ environment, loadUpdater, emit, beforeInstall = async () => {} }) {

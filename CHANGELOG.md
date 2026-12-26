@@ -6,6 +6,29 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.5.0] — Unreleased
+
+### Added
+
+- A notice that this is the final Electron version of Cherry, and that the next
+  one is a rewrite in Rust. It opens once; the exclamation button beside your
+  profile picture brings it back. It links to the new version at
+  cherry.muimi.dev, and also plays “One More Time”.
+
+### Changed
+
+- inane.tools is now muimi: the About page, the welcome screen and Discord's
+  Cherry icon use the new name and link to muimi.dev. The X link is an icon like
+  the others, without the old handle.
+- Windows: Cherry's Start menu shortcut moves to **muimi → Cherry**. Updating
+  moves the existing shortcut.
+
+### Removed
+
+- Update checks: as the final Electron version, Cherry no longer looks for or
+  offers updates. Settings → Updates says so and links to
+  cherry.muimi.dev.
+
 ## [2.4.2] — 2026-12-17
 
 ### Added

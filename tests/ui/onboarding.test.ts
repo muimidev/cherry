@@ -52,7 +52,7 @@ beforeEach(() => {
 afterEach(() => { unmount(component); target.remove(); vi.useRealTimers(); });
 
 it('shows the flower mark and the version line like the About link', () => {
-  expect(target.querySelector('img[alt="inane.tools"]')?.getAttribute('src')).toMatch(/inane-mark/);
+  expect(target.querySelector('img[alt="muimi"]')?.getAttribute('src')).toMatch(/muimi-mark/);
   expect(target.querySelector('[data-gate-version]')!.textContent).toBe('v2.4.0 Wakkanai · 2026-12-10 00:00:00Z');
 });
 

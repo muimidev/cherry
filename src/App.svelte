@@ -5,7 +5,6 @@
   import { startLyrics } from '$lib/app/services/lyrics';
   import { startLyricsRomaji } from '$lib/app/services/lyricsRomaji';
   import { startRadioRefill } from '$lib/app/services/radio';
-  import { startUpdateChecks } from '$lib/app/services/updates';
   import { derived, get } from 'svelte/store';
   import { fade, fly } from '$lib/ui/transitions';
   import { pageStore, pageKey, startMouseNavigation, go } from '$lib/app/services/navigation';
@@ -55,6 +54,8 @@
   import DeletePlaylistDialog from '$lib/ui/components/DeletePlaylistDialog.svelte';
   import FolderDialog from '$lib/ui/components/FolderDialog.svelte';
   import SongCreditsDialog from '$lib/ui/components/SongCreditsDialog.svelte';
+  import FinalNoticeDialog from '$lib/ui/components/FinalNoticeDialog.svelte';
+  import { offerFinalNotice } from '$lib/app/services/finalNotice';
   import SettingsOverlay from '$lib/ui/components/SettingsOverlay.svelte';
   import SettingsView from '$lib/ui/views/SettingsView.svelte';
   import AboutView from '$lib/ui/views/AboutView.svelte';
@@ -94,6 +95,8 @@
   // The gate's onboarding holds it up after signing in, until the brand
   // account is picked (services/signIn.ts).
   $: signedOut = ready && (!$authStore || $signInPreview || $gateHeld);
+  // Only over the real app: never the startup cover or the sign-in gate.
+  $: if (launched && !signedOut) offerFinalNotice();
 
 
   // Lightweight notice banner. The auth gate publishes `cherry:notice` when it
@@ -118,7 +121,6 @@
     const stopLyrics = startLyrics();
     const stopLyricsRomaji = startLyricsRomaji();
     const stopRadio = startRadioRefill();
-    const stopUpdates = startUpdateChecks();
     const stopMouse = startMouseNavigation();
     const stopLayout = startLayoutTracking();
     const stopDevLog = startDevLog();
@@ -144,7 +146,6 @@
       stopTitlebar();
       stopLyrics(); stopLyricsRomaji();
       stopRadio();
-      stopUpdates();
       stopMouse();
       stopLayout();
       stopDevLog();
@@ -385,6 +386,7 @@
 <DeletePlaylistDialog />
   <FolderDialog />
   <SongCreditsDialog />
+  {#if !signedOut}<FinalNoticeDialog />{/if}
 
   <!-- Floating Search, and Settings while signed out (above the sign-in
        gate; signed in, Settings is a page in <main>). -->

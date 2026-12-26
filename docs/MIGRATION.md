@@ -20,7 +20,7 @@ settings and encrypted secrets. Repository names do not determine app identity.
 Tauri and Electron updater formats and encrypted credential storage differ.
 Tauri users must install Electron manually. The welcome screen now offers
 **Migrate from 1.x** after the disclaimer is accepted. Windows installs its
-shortcut under **inane → Cherry**, separate from the Tauri shortcut, and creates
+shortcut under **muimi → Cherry**, separate from the Tauri shortcut, and creates
 no desktop shortcut. The Electron app ID/profile remain unchanged for preview
 upgrades. The importer leaves the Tauri installation and data in place.
 
