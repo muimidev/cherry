@@ -11,6 +11,7 @@
   <url type="bugtracker">https://github.com/muimidev/cherry/issues</url>
   <content_rating type="oars-1.1" />
   <releases>
+    <release version="2.5.0" date="2026-12-26" />
     <release version="2.4.2" date="2026-12-17" />
     <release version="2.4.1" date="2026-12-12" />
     <release version="2.4.0" date="2026-12-10" />
