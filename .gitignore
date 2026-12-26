@@ -1,20 +1,3 @@
-node_modules/
-dist/
-release/
-.vite/
-coverage/
-*.tsbuildinfo
-.env
-.env.*
-!.env.example
-*.local
-.DS_Store
-Thumbs.db
-.vscode/*
-!.vscode/extensions.json
-
-# Local command output for Claude sessions
-logs/*.txt
-
-# youtubei.js runtime cache (written to the working directory in dev)
-cherry-youtubei/
+/target
+/logs
+logs/

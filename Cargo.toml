@@ -1,0 +1,129 @@
+[workspace]
+members = ["crates/engine"]
+exclude = ["vendor"]
+
+[workspace.package]
+version = "3.0.0"
+edition = "2024"
+rust-version = "1.100"
+license = "MIT"
+
+[package]
+name = "cherry"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+description = "Unofficial YouTube Music client"
+default-run = "cherry"
+
+# The sign-in window on Linux, apart so that Cherry itself never loads WebKit. Does nothing on other systems, where
+# the program opens that window itself.
+[[bin]]
+name = "cherry-sign-in"
+path = "src/sign_in/main.rs"
+
+[[bin]]
+name = "cherry"
+path = "src/main.rs"
+
+[features]
+# Keeps the made-up library's pictures in a release build, to measure it or take its picture.
+made-up = []
+
+[dependencies]
+# GPUI is pre-1.0 and changes often: keep it pinned and upgrade on purpose.
+gpui = "=0.3.0"
+# Without these two there are no windows on Linux.
+gpui_platform = { version = "=0.3.0", features = ["wayland", "x11"] }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
+engine = { path = "crates/engine" }
+raw-window-handle = "0.6"
+souvlaki = "0.9"
+tray-icon = { version = "0.28", default-features = false, features = ["ksni"] }
+futures-channel = "0.3"
+futures-util = { version = "0.3", default-features = false }
+smallvec = "1"
+rust-embed = { version = "8", features = ["include-exclude"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+unicode-segmentation = "1"
+# Only used by the short-lived sign-in window.
+tao = "0.38"
+wry = "0.58"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# Asks the desktop whether movement is wanted. The same version GPUI's keyring uses.
+futures-lite = "2"
+zbus = { version = "6.7", default-features = false, features = ["default-rt", "proxy"] }
+# To hear when the sign-in window's page has crashed. The same version wry uses.
+webkit2gtk = "3"
+# To give memory back: see src/memory.rs.
+libc = "0.2"
+# To unpack updates.
+flate2 = "1"
+tar = { version = "0.4", default-features = false }
+# To cut the window's corners.
+gpui_renderer_wgpu = "=0.3.0"
+# To bring the window to the front for a second start. The same versions GPUI uses.
+raw-window-handle = "0.6"
+wayland-backend = { version = "0.3", features = ["client_system"] }
+wayland-client = "0.31"
+wayland-protocols = { version = "0.32", features = ["client", "staging"] }
+
+[target.'cfg(windows)'.dependencies]
+# To see what the sign-in window is answered. The same version wry uses.
+webview2-com = "0.39"
+# The buttons under the taskbar preview. The same version GPUI uses.
+windows-registry = "0.6"
+windows = { version = "0.62", features = [
+    "Win32_Security",
+    "Win32_Storage_EnhancedStorage",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Com",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_System_IO",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Pipes",
+    "Win32_System_Variant",
+    "Win32_UI_Controls",
+    "Win32_UI_Shell",
+    "Win32_UI_Shell_Common",
+    "Win32_UI_Shell_PropertiesSystem",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[target.'cfg(windows)'.build-dependencies]
+# Puts the icon and name into the program file.
+winresource = "0.1"
+
+[dev-dependencies]
+gpui = { version = "=0.3.0", features = ["test-support"] }
+
+[patch.crates-io]
+# Both 0.3.0 with changes to their text code: see vendor/README.md.
+gpui_platform_windows = { path = "vendor/gpui_platform_windows" }
+gpui_renderer_wgpu = { path = "vendor/gpui_renderer_wgpu" }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
+
+# For GitHub's test run, where compiling takes far longer than the tests do.
+[profile.ci]
+inherits = "dev"
+opt-level = 0
+debug = false
+[profile.ci.package."*"]
+opt-level = 0
+
+# Keep dependencies optimized in debug builds so the UI stays smooth while developing.
+[profile.dev]
+opt-level = 1
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+opt-level = 2
+debug = false

@@ -1,112 +1,97 @@
+<img src="assets/brand/logo.png" alt="Cherry's icon" width="128">
+
 # Cherry
 
-A YouTube Music desktop client for Windows, macOS and Linux, with a completely
-custom interface. Your music, my way.
+A desktop YouTube Music client in native Rust, made with [GPUI](https://www.gpui.rs/) by [muimi](https://muimi.dev).
+Cherry 3 looks and works like [Cherry 2](https://github.com/muimidev/cherry/tree/electron), the Electron app it replaces, without a
+browser running behind it, so it uses about a third of the memory. While it was being built it was called Sakura, which
+parts of the code still are.
 
-> ### ℹ️ This version of Cherry will be discontinued and delisted soon + other changes
-> Once the rust rewrite of Cherry goes up, both the Cherry 1.0 (tauri) & 2.0 (electron) will be discontinued and removed from download.
-> There will be one final version of the Electron app, that will have a note about this too, and that will disable the update function from it
-> inane.tools will also be rebranding to muimi.dev (.tools domains are expensive)
-> Rust version progress can be followed at: [Sakura](https://github.com/inane-tools/sakura)
+![Cherry's home page](docs/images/screenshot.webp)
 
-I didn’t like how YouTube Music looked or felt to use, and I couldn’t find an
-alternative I liked. So I made my own.
-
-Made by [inane.tools](https://inane.tools). More about Cherry at
-[inane.tools/cherry](https://inane.tools/cherry).
-
-![Cherry](https://inane.tools/screenshot-compact.webp)
+<sub>Taken in Cherry 2. Cherry 3 looks the same.</sub>
 
 > ### ⚠️ Disclaimer
-> Cherry is an unofficial client and is **not affiliated with, endorsed by, or
-> associated with YouTube, Google or YouTube Music**. All trademarks and content
-> belong to their respective owners. To use Cherry, you need your **own YouTube account**. You are responsible for how you use it
-> and for any consequences, including any effect on your account. The software is
-> provided **as is**, without warranty of any kind.
+> Cherry is an unofficial client and is **not affiliated with, endorsed by, or associated with YouTube, Google
+> or YouTube Music**. All trademarks and content belong to their respective owners. You need your **own YouTube
+> account**, and you are responsible for how you use it and for any consequences, including any effect on your
+> account. The software is provided **as is**, without warranty of any kind.
 
-## What does it do?
+## Install
 
-- Organise playlists in folders, pin your favourites, and create or edit playlists.
-- Listen with artwork, lyrics or music videos up to 1080p. Start a mix from any song.
-- Search the catalogue or paste a YouTube link. Drag tracks around your queue.
-- Browse artist discographies and albums, with relative track popularity based
-  on YouTube's reported play counts.
-- Use light or dark mode, artwork colours, custom accents and tinted backgrounds.
-- A full-width title bar and floating player frame separate navigation and library
-  panels. Keep the queue open in its own right sidebar.
-- Sign in inside the app and switch between accounts. Saved sign-ins use your
-  operating system’s secure storage.
-- Use media keys, keyboard shortcuts and a sleep timer. Share what’s playing on
-  Discord and scrobble to Last.fm.
+**Windows**, 64-bit: download the newest `setup.exe` from
+[Releases](https://github.com/muimidev/cherry/releases) and open it. It is not signed, so Windows may warn about an
+unknown publisher. Cherry installs for your user only, offers new versions itself, and is removed under Installed apps.
 
-See [the website](https://inane.tools/cherry) for more, or the
-[changelog](CHANGELOG.md) for what’s changed.
+**Linux**, 64-bit, new and tried on few computers. Two files to choose from, in the same place:
 
-## Download
+- `.flatpak` brings what it needs: `flatpak install --user ./Cherry-*-x86_64.flatpak`. New versions are installed the same way.
+- `.tar.gz` uses your system's libraries (see [Build it](#build-it)) and offers new versions itself. Unpack it and run its
+  `install.sh`, which installs for your user only, in `~/.local`.
 
-Get the latest version from [GitHub Releases](https://github.com/inane-tools/cherry/releases/latest).
+### Coming from Cherry 2
 
-- **Windows:** the x64 setup installer.
-- **macOS:** the arm64 DMG for Apple Silicon, or x64 DMG for Intel. Open it and
-  drag Cherry into Applications. Builds are ad-hoc signed and not notarized;
-  see [the macOS guide](docs/MACOS.md) if macOS blocks opening it.
-- **Linux:** install from [FlatPark](https://flatpark.org/apps/tools.inane.cherry.electron/),
-  a Flatpak remote that repackages Cherry’s own AppImage from each GitHub
-  release, pinned by checksum, within minutes of the release:
+Cherry 3 is installed beside Cherry 2 and doesn't change it. On Windows its shortcut is called "Cherry Sakura" where Cherry 2
+already has one called "Cherry". Choose **Import** on the sign-in screen, or later in
+Settings → Data & Cache, to bring over your settings, pins, folders and recent playlists. On Windows your YouTube sign-in
+and Last.fm connection come along; on Linux, sign in again. Once everything is there you can uninstall Cherry 2.
 
-  [![Get it on FlatPark](https://flatpark.org/badges/get-it-on-flatpark.svg)](https://flatpark.org/apps/tools.inane.cherry.electron/)
+Settings of a test version called Sakura are taken over by themselves, except in the Flatpak.
 
-  ```bash
-  flatpak remote-add --if-not-exists --user flatpark https://dl.flatpark.org/flatpark.flatpakrepo
-  flatpak install --user flatpark tools.inane.cherry.electron
-  ```
+## Memory use
 
-  Or download the x86_64 AppImage or `.flatpak` bundle from GitHub Releases.
-  Cherry isn’t on Flathub. See [the packaging guide](docs/RELEASING.md) for
-  details.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/memory-dark.svg">
+  <img src="docs/images/memory-light.svg" alt="Private memory in MB, Cherry 2 and Cherry 3: home 201 and 69, large playlist 203 and 75, song playing 269 and 91, lyrics with romaji 429 and 93, 1080p music video 482 and 194, paused afterwards 345 and 115">
+</picture>
 
-Windows and AppImage builds check GitHub for updates. FlatPark installs update
-with `flatpak update`. macOS and Flatpak bundle updates are installed manually.
+Measured on one Windows 11 computer on 19 December 2026, with both windows the same size. Each number is the middle of
+three short runs.
 
-**Coming from Cherry 1.x?** Keep it installed and close it before importing.
-Install the current version, then choose **Migrate from 1.x** on the welcome screen after accepting
-the disclaimer. Check your imported data before removing the old app.
-[Migration notes](docs/MIGRATION.md).
+## Known problems
 
-## Develop
+- Some songs may stop early or not play. YouTube limits clients without its own playback token, and Cherry
+  does not imitate one.
+- Linux is new and has been tried on few computers. macOS is untested.
+- Cherry 2's visualizer and developer tools are left out.
 
-Cherry uses Electron + Chromium, Svelte 5, TypeScript and Tailwind v4. Use Node 24
-and npm.
+[docs/STATUS.md](docs/STATUS.md) has the full list of what works, what has hardly been tested and what is missing.
+
+## Report a problem
+
+[Open an issue](https://github.com/muimidev/cherry/issues) with what you did, what happened, and the song or
+playlist if it matters. An error log often helps: turn on Error logging in Settings → Experimental, let it happen
+again, and open the log from the account menu. Read it through before posting, and never
+post the files from Cherry's data folder: one of them holds your sign-in, encrypted.
+
+## Build it
 
 ```bash
-npm ci
-npm run dev
+cargo run --release
 ```
+
+`rust-toolchain.toml` picks the Rust version.
+
+On Linux, first install the libraries it is built with. `packaging/linux/build-packages.txt` has their names on Ubuntu:
 
 ```bash
-npm run typecheck
-npm test
-npm run test:smoke
+sudo apt install $(cat packaging/linux/build-packages.txt)
 ```
 
-Restart Electron after changing the main process or preload. For the rest, see
-[architecture](docs/ELECTRON.md), [testing](docs/TESTING.md) and
-[packaging and releases](docs/RELEASING.md).
+It runs on Wayland and X11 and needs a graphics driver with Vulkan. The sign-in window needs WebKitGTK 4.1 and GStreamer's good plugins (`webkit2gtk-4.1` and
+`gst-plugins-good` on Arch). Music videos and some songs need GStreamer's H.264 and AAC decoders (`gst-libav`), and staying
+signed in needs a keyring, such as GNOME's or KDE's. `packaging/linux/pack.sh` packs a release build, and
+`packaging/linux/flatpak.sh` makes a Flatpak of it.
 
-## Who built Cherry?
+`SAKURA_SHOW` opens the app with a made-up library in a given state, for example
+`SAKURA_SHOW="page=settings;theme=light;size=1280x850"`. `src/show.rs` lists every key.
 
-Cherry is developed with LLMs, guided by [inane.tools](https://inane.tools).
-DeepSeek v4.1 Flash generated much of the original code through 1.4. Codex with
-GPT-6.1 Sol contributed from 1.4.2 to 2.2. Claude Code with Claude Opus 5.5 has
-contributed since 2.2.1.
+- `tools/shot.py OUT name="page=library" …`: screenshots of those states (Windows).
+- `tools/make_cjk.py PATH_TO_CHERRY`: rebuilds the Japanese, Korean and Chinese fonts.
+- `tools/make_fonts.py PATH_TO_CHERRY`: rebuilds the icon table. Run it after using a new icon.
+- `tools/make_mock.py`: regenerates the made-up library and its covers.
 
-Thanks to [jannuary](https://github.com/jannuary/cherry), whose fork contributed
-Claude-authored fixes, tests, keyboard shortcuts and the sleep timer. Those
-commits are preserved in the history. See [CONTRIBUTORS.md](CONTRIBUTORS.md).
+## Licence
 
-The original Tauri app is preserved in
-[cherry-tauri](https://github.com/inane-tools/cherry-tauri).
-
-## License
-
-[MIT](LICENSE) © 2026 [inane.tools](https://inane.tools)
+[MIT](LICENSE). Fonts and libraries have their own licences, in [assets/licences.txt](assets/licences.txt).
+The city photos come from Wikimedia Commons and are credited in [src/release.rs](src/release.rs).

@@ -1,0 +1,59 @@
+[package]
+name = "engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "YouTube Music, audio and storage for Cherry, without any interface"
+
+# There are no examples in its comments to try.
+[lib]
+doctest = false
+
+[dependencies]
+boa_engine = { version = "0.22", default-features = false }
+oxc_allocator = "0.163"
+oxc_ast = "0.163"
+oxc_ast_visit = "0.163"
+oxc_parser = "0.163"
+oxc_semantic = "0.163"
+oxc_span = "0.163"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+ureq = { version = "3.6", default-features = false, features = ["rustls", "gzip", "json"] }
+cpal = "0.18"
+# Japanese words and readings for romanized lyrics. The dictionary, made by `build.rs`, is in the program
+# file, so only the parts in use take up memory.
+lindera = { version = "7.4", default-features = false }
+lindera-dictionary = { version = "7.4", default-features = false }
+md-5 = "0.11"
+regex-lite = "0.1"
+sha1 = "0.11"
+sha2 = "0.11"
+symphonia = { version = "0.6", default-features = false, features = ["aac", "isomp4"] }
+unicode-normalization = "0.1"
+wana_kana = { version = "5", default-features = false }
+
+[target.'cfg(windows)'.dependencies]
+# The system's own video decoder. The same version GPUI uses.
+windows = { version = "0.62", features = [
+    "Win32_Graphics_Direct3D",
+    "Win32_Graphics_Direct3D11",
+    "Win32_Graphics_Dxgi",
+    "Win32_Media_MediaFoundation",
+    "Win32_System_Com",
+] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security_Cryptography"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# The desktop's keyring keeps the key that the sign-in is encrypted with. The same version and features GPUI uses.
+oo7 = { version = "0.7", default-features = false, features = ["async-std", "native_crypto"] }
+futures-lite = "2"
+chacha20poly1305 = "0.10"
+getrandom = "0.4"
+# The desktop's own decoders. Newer versions want another glib than the sign-in window's.
+gstreamer = "0.21"
+gstreamer-app = "0.21"
+
+[build-dependencies]
+lindera-dictionary = { version = "7.4", default-features = false, features = ["build_rs"] }
