@@ -128,7 +128,14 @@ test on Linux, the KDE MPRIS test on Windows); `npm run test:smoke` passes.
     `MuimiLinks.svelte` replaces InaneLinks, X is icon-only; the unused
     `inane.svg` is gone. The README screenshot is now in `docs/`.
   - Kept on purpose (see DECISIONS): app ID, metainfo filename, migration
-    paths, `inane-tools` GitHub and X URLs.
+    paths, the X URL (x.com/inanetools).
+  - Done (2026-12-26): the GitHub account was renamed to `muimidev`; the publish
+    owner, links and pinned `tauri-latest.json` URLs use it. 2.4.2 still asks
+    `inane-tools/cherry` and relies on GitHub's redirect, so that name must stay
+    registered by us with no `cherry` repository. A private backup of the 2.4
+    repository is `muimidev/cherry-electron` (Actions off).
+  - Open: `muimidev/cherry-tauri` is private, so the README link to it and the
+    1.7.0 downloads in `tauri-latest.json` give a 404 to everyone else.
   - Done: final-version notice. `services/finalNotice.ts` opens
     `FinalNoticeDialog.svelte` once in the signed-in app (setting
     `finalNoticeSeen`, saved on close); the title bar's exclamation button,
@@ -138,9 +145,9 @@ test on Linux, the KDE MPRIS test on Windows); `npm run test:smoke` passes.
     environment `retired`); the startup/4-hour checks are gone and Settings →
     Updates points to cherry.muimi.dev. A bug found after release cannot reach 2.5.0
     users through the app. `latest*.yml` must still be published for 2.4.2.
-  - If the GitHub account is renamed: FlatPark's registered `source_url` must
-    change too, or its webhook refuses our release ping (403); its twice-daily
-    check follows GitHub's redirect. Then update `build.publish.owner` and links.
+  - FlatPark's registered `source_url` still has the old account name and must
+    change, or its webhook refuses our release ping (403); its twice-daily
+    check follows GitHub's redirect.
 
 - 2.4.0 Wakkanai (started 2026-12-01). Release docs written 2026-12-10:
   CHANGELOG `[2.4.0] — 2026-12-10` (the Unreleased notes folded into one
@@ -1181,8 +1188,7 @@ test on Linux, the KDE MPRIS test on Windows); `npm run test:smoke` passes.
 - Cherry 3.0.0 is released first, in this repository, with GitHub's "latest"
   mark off (steps: `docs/MOVING.md` in `sakura`). Then 2.5.0, from the branch
   `electron`, tagged there: `main` holds Cherry 3 by then. Pushes to `electron`
-  run no CI, and the manual publish fallback has to run on this branch. After
-  the account rename, set `build.publish.owner` first or publishing fails.
+  run no CI, and the manual publish fallback has to run on this branch.
   2.5.0 stays "latest" so 2.4.2 and older still find it. Keep the profile
   folder, settings keys and encrypted file formats: Cherry 3 imports them.
 - Release 2.5.0 only once muimi.dev and cherry.muimi.dev are live: date the CHANGELOG entry, add the

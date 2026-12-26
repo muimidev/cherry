@@ -85,13 +85,13 @@ it('ends with the muimi card, and has no background animation', () => {
   expect(links.map(l => l.getAttribute('aria-label'))).toEqual(['muimi on X', 'The muimi website', 'muimi on GitHub']);
   for (const link of links) expect(link.className).not.toMatch(/cherry-nav-button|rounded-full|\bbg-/);
   footer.querySelector<HTMLButtonElement>('[data-link="github"]')!.click();
-  expect(openExternal).toHaveBeenLastCalledWith('https://github.com/inane-tools');
+  expect(openExternal).toHaveBeenLastCalledWith('https://github.com/muimidev');
   // Cherry's repository sits beside Releases in the header.
   const hero = target.querySelector<HTMLElement>('[data-about-hero]')!;
   const repo = hero.querySelector<HTMLButtonElement>('[data-repo-link]')!;
   expect(repo.previousElementSibling?.getAttribute('title')).toBe('Releases on GitHub');
   repo.click();
-  expect(openExternal).toHaveBeenLastCalledWith('https://github.com/inane-tools/cherry');
+  expect(openExternal).toHaveBeenLastCalledWith('https://github.com/muimidev/cherry');
   // The front page's tagline, bold and quoted, beside the logo.
   const tagline = footer.querySelector<HTMLElement>('[data-about-tagline]')!;
   expect(tagline.textContent).toBe('“fully automated selfish and hedonistic software development”');

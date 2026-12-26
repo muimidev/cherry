@@ -7,7 +7,7 @@
   const LINKS = [
     { id: 'x', title: 'muimi on X', url: 'https://x.com/inanetools' },
     { id: 'website', title: 'The muimi website', url: 'https://muimi.dev' },
-    { id: 'github', title: 'muimi on GitHub', url: 'https://github.com/inane-tools' },
+    { id: 'github', title: 'muimi on GitHub', url: 'https://github.com/muimidev' },
   ] as const;
 </script>
 

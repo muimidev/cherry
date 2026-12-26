@@ -64,7 +64,7 @@
   "author": "muimi",
   "repository": {
     "type": "git",
-    "url": "https://github.com/inane-tools/cherry.git"
+    "url": "https://github.com/muimidev/cherry.git"
   },
   "build": {
     "appId": "tools.inane.cherry.electron",
@@ -125,7 +125,7 @@
     "publish": [
       {
         "provider": "github",
-        "owner": "inane-tools",
+        "owner": "muimidev",
         "repo": "cherry",
         "releaseType": "draft"
       }

@@ -12,7 +12,7 @@ export async function renderReleaseNotes(notes: string): Promise<string> {
   });
   for (const link of fragment.querySelectorAll('a[href]')) {
     try {
-      const url = new URL(link.getAttribute('href')!, 'https://github.com/inane-tools/cherry/releases');
+      const url = new URL(link.getAttribute('href')!, 'https://github.com/muimidev/cherry/releases');
       if (url.protocol !== 'https:' || url.username || url.password) throw new Error('Unsupported link');
       link.setAttribute('href', url.href);
       link.setAttribute('target', '_blank');

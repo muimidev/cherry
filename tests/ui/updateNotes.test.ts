@@ -4,7 +4,7 @@ import { get, writable } from 'svelte/store';
 vi.hoisted(() => { Object.assign(globalThis, { __APP_VERSION__: '2.3.0' }); });
 vi.mock('../../src/lib/app/services/updates', () => ({
   updateStore: writable({ environment: 'windows', initialized: true, phase: 'available', version: '2.0.1',
-    notes: '## Fixed\n\n- **Playback**\n\n[Details](https://github.com/inane-tools/cherry/releases)', received: 0, total: 0, error: '' }),
+    notes: '## Fixed\n\n- **Playback**\n\n[Details](https://github.com/muimidev/cherry/releases)', received: 0, total: 0, error: '' }),
   updateSpoofed: writable(false),
   initializeUpdates: vi.fn(async () => {}), checkUpdates: vi.fn(), downloadUpdate: vi.fn(), installUpdate: vi.fn(),
 }));
@@ -27,7 +27,7 @@ it('formats notes only when expanded, keeps them during download, and opens link
   updateStore.update(state => ({ ...state, phase: 'downloading', received: 50, total: 100 })); await tick();
   expect(details.isConnected).toBe(true);
   target.querySelector('a')!.click();
-  expect(openUrl).toHaveBeenCalledWith('https://github.com/inane-tools/cherry/releases');
+  expect(openUrl).toHaveBeenCalledWith('https://github.com/muimidev/cherry/releases');
 });
 
 it('says this is the final version and offers no update once updates are retired', async () => {

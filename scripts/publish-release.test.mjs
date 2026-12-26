@@ -29,7 +29,7 @@ async function fixture(t) {
 function check(folder) {
   return spawnSync(process.execPath, [fileURLToPath(new URL('./publish-release.mjs', import.meta.url)), folder, '--check'], {
     encoding: 'utf8',
-    env: { ...process.env, GITHUB_REPOSITORY: 'inane-tools/cherry', GITHUB_REF: `refs/tags/v${version}`, GH_TOKEN: '' },
+    env: { ...process.env, GITHUB_REPOSITORY: 'muimidev/cherry', GITHUB_REF: `refs/tags/v${version}`, GH_TOKEN: '' },
   });
 }
 

@@ -32,7 +32,7 @@
   <button
     class="cherry-settings-button"
     title="Releases on GitHub"
-    onclick={() => openExternal('https://github.com/inane-tools/cherry/releases')}
+    onclick={() => openExternal('https://github.com/muimidev/cherry/releases')}
   >
     <span class="flex h-4 w-4 items-center justify-center [&>svg]:h-4 [&>svg]:w-4" aria-hidden="true">{@html githubMark}</span>
     Releases
@@ -42,7 +42,7 @@
     class="cherry-settings-button"
     title="Cherry's source on GitHub"
     data-repo-link
-    onclick={() => openExternal('https://github.com/inane-tools/cherry')}
+    onclick={() => openExternal('https://github.com/muimidev/cherry')}
   >
     <i class="ph ph-code text-sm leading-none" aria-hidden="true"></i>
     Source

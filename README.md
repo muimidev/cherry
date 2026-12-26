@@ -6,7 +6,7 @@ custom interface. Your music, my way.
 > ### ℹ️ This version of Cherry will be discontinued and delisted soon + other changes
 > Once the rust rewrite of Cherry goes up, both the Cherry 1.0 (tauri) & 2.0 (electron) will be discontinued and removed from download.
 > inane.tools is now [muimi](https://muimi.dev) (.tools domains are expensive)
-> Rust version progress can be followed at: [Sakura](https://github.com/inane-tools/sakura)
+> Rust version progress can be followed at: [Sakura](https://github.com/muimidev/sakura)
 
 I didn’t like how YouTube Music looked or felt to use, and I couldn’t find an
 alternative I liked. So I made my own.
@@ -42,7 +42,7 @@ See [the website](https://muimi.dev) for more, or the
 
 ## Download
 
-Get the latest version from [GitHub Releases](https://github.com/inane-tools/cherry/releases/latest).
+Get the latest version from [GitHub Releases](https://github.com/muimidev/cherry/releases/latest).
 
 - **Windows:** the x64 setup installer.
 - **macOS:** the arm64 DMG for Apple Silicon, or x64 DMG for Intel. Open it and
@@ -103,7 +103,7 @@ Claude-authored fixes, tests, keyboard shortcuts and the sleep timer. Those
 commits are preserved in the history. See [CONTRIBUTORS.md](CONTRIBUTORS.md).
 
 The original Tauri app is preserved in
-[cherry-tauri](https://github.com/inane-tools/cherry-tauri).
+[cherry-tauri](https://github.com/muimidev/cherry-tauri).
 
 ## License
 

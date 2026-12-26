@@ -80,7 +80,7 @@ packages are built locally and in CI but are not published as updater assets.
 ## GitHub updates
 
 The only feed configuration is `build.publish` in `package.json`, currently
-`inane-tools/cherry`. This also generates the packaged `app-update.yml`.
+`muimidev/cherry`. This also generates the packaged `app-update.yml`.
 The final Tauri updater manifest is pinned separately to the preserved Tauri
 release; never point a Tauri manifest at an Electron executable.
 Never embed a GitHub token in the runtime. A public release repository is needed

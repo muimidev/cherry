@@ -5,11 +5,11 @@
   "platforms": {
     "windows-x86_64": {
       "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRUWYzRmpxVUhYbTB2d080ZzNWZS9uYW8yTHgxeUhhL3BwRHdDTVNHUll0SWNuOFpxTFdielNDVXNnVDZrQWF0V3RoazZlZTBHMnVjQmVieU1PL1h4NURqbW14QXFuTnd3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkyMTU0MTE4CWZpbGU6Q2hlcnJ5XzEuNy4wX3g2NC1zZXR1cC5leGUKUVpRRjgzaTZNUHdCSGo2eEFDMVpzYStoUk0renRHQU1VMjVnckozVnNKakdUQWRMT1YwY2FQSUlscHJDYTk3VzRCRk9taFVSaXhUUERrOElhV3AyRFE9PQo=",
-      "url": "https://github.com/inane-tools/cherry-tauri/releases/download/v1.7.0/Cherry_1.7.0_x64-setup.exe"
+      "url": "https://github.com/muimidev/cherry-tauri/releases/download/v1.7.0/Cherry_1.7.0_x64-setup.exe"
     },
     "linux-x86_64": {
       "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRUWYzRmpxVUhYbTl1S3BCODU2dExBSHJQUklScmNQOFZLMTZPazZQU3RYVmlpZklhV1NSV2d5Q25nZUF2WlhLN2J3em5td01EWGw3VmRKS1JnYUR0YUdwN2ZjbEsvZ2dFPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkyMTU0MDc3CWZpbGU6Q2hlcnJ5XzEuNy4wX2FtZDY0LkFwcEltYWdlCnorNGR3SUxYOXJ1WnVrVUJmdkhDTVpxLzcrK3l0elJNVjJkZmMvMnZ1UXJmbjFwY0JOK29IeUxnMGxHSFAzMExtdnZKdUxKcGJuYlg5elgvRmkrYkF3PT0K",
-      "url": "https://github.com/inane-tools/cherry-tauri/releases/download/v1.7.0/Cherry_1.7.0_amd64.AppImage"
+      "url": "https://github.com/muimidev/cherry-tauri/releases/download/v1.7.0/Cherry_1.7.0_amd64.AppImage"
     }
   }
 }

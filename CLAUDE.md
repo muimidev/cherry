@@ -75,7 +75,7 @@ push the `vX.Y.Z` tag. **Never put `[skip ci]` in the release commit**,
 because it also skips the tag build. The fallback is a manual Desktop builds run
 on main with "Publish this version" ticked. `gh` is not installed here. Run
 status is readable without auth at
-`api.github.com/repos/inane-tools/cherry/actions/runs`.
+`api.github.com/repos/muimidev/cherry/actions/runs`.
 
 ## Read for context
 

@@ -1144,16 +1144,16 @@ Initial release: a lightweight, native-feeling YouTube Music desktop client on
 Tauri v2 + Svelte 5, with in-app sign-in, multiple brand channels, OS media
 controls, Discord Rich Presence, and a cached Innertube backend.
 
-[1.7.0]: https://github.com/inane-tools/cherry/compare/v1.6.2...main
-[1.6.2]: https://github.com/inane-tools/cherry/releases/tag/v1.6.2
-[1.6.1]: https://github.com/inane-tools/cherry/releases/tag/v1.6.1
-[1.6.0]: https://github.com/inane-tools/cherry/releases/tag/v1.6.0
-[1.5.0]: https://github.com/inane-tools/cherry/releases/tag/v1.5.0
-[1.4.1]: https://github.com/inane-tools/cherry/releases/tag/v1.4.1
-[1.4.2]: https://github.com/inane-tools/cherry/releases/tag/v1.4.2
-[1.4.0]: https://github.com/inane-tools/cherry/releases/tag/v1.4.0
-[1.3.0]: https://github.com/inane-tools/cherry/releases/tag/v1.3.0
-[1.2.1]: https://github.com/inane-tools/cherry/releases/tag/v1.2.1
-[1.2.0]: https://github.com/inane-tools/cherry/releases/tag/v1.2.0
-[1.1.0]: https://github.com/inane-tools/cherry/releases/tag/v1.1.0
-[1.0.3]: https://github.com/inane-tools/cherry/releases/tag/v1.0.3
+[1.7.0]: https://github.com/muimidev/cherry/compare/v1.6.2...main
+[1.6.2]: https://github.com/muimidev/cherry/releases/tag/v1.6.2
+[1.6.1]: https://github.com/muimidev/cherry/releases/tag/v1.6.1
+[1.6.0]: https://github.com/muimidev/cherry/releases/tag/v1.6.0
+[1.5.0]: https://github.com/muimidev/cherry/releases/tag/v1.5.0
+[1.4.1]: https://github.com/muimidev/cherry/releases/tag/v1.4.1
+[1.4.2]: https://github.com/muimidev/cherry/releases/tag/v1.4.2
+[1.4.0]: https://github.com/muimidev/cherry/releases/tag/v1.4.0
+[1.3.0]: https://github.com/muimidev/cherry/releases/tag/v1.3.0
+[1.2.1]: https://github.com/muimidev/cherry/releases/tag/v1.2.1
+[1.2.0]: https://github.com/muimidev/cherry/releases/tag/v1.2.0
+[1.1.0]: https://github.com/muimidev/cherry/releases/tag/v1.1.0
+[1.0.3]: https://github.com/muimidev/cherry/releases/tag/v1.0.3

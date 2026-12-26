@@ -4,10 +4,10 @@
 
 ## Repositories
 
-- `inane-tools/cherry` keeps the original repository identity, stars, issues,
+- `muimidev/cherry` keeps the original repository identity, stars, issues,
   Tauri release history and shared Git history. Its main branch now develops
   Electron, and future Electron packages use this repository for updates.
-- `inane-tools/cherry-tauri` preserves the Tauri source, branches, tags and
+- `muimidev/cherry-tauri` preserves the Tauri source, branches, tags and
   historical release assets. Its original build workflows are disabled.
 
 No repository names were swapped. New Electron source/release links point at

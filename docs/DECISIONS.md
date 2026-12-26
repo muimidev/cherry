@@ -3,6 +3,7 @@
 One line each, newest first: `YYYY-MM-DD — decision — why.`
 Longer reasoning belongs in ARCHITECTURE.md or the PR.
 
+- 2026-12-26 — GitHub links and the publish owner move from `inane-tools` to `muimidev` with the account rename, including the pinned Tauri manifest's URLs (its signatures cover the files, not their addresses), so new builds don't depend on GitHub's redirect.
 - 2026-12-26 — Cherry 3.0.0 is released before 2.5.0, and Cherry 2 moves to the branch `electron`: 2.5.0's popup opens once and nothing can reach its users afterwards, so the new version must already be there to download.
 - 2026-12-26 — 2.5.0 never checks for updates: it is the final Electron version, no hotfixes are planned, and the Rust version is a separate download. It is switched off in the main process (`UPDATES_RETIRED`), with the updater code and release feed kept, because 2.4.2 and older still need the feed to reach 2.5.0.
 - 2026-12-25 — The muimi rebrand in 2.5.0 is visual only: names, links and the Start menu folder change, but the app ID `tools.inane.cherry.electron`, the metainfo filename, legacy migration paths and the `inane-tools` GitHub URLs stay — changing the ID would split existing installs, settings and the FlatPark listing, and the accounts are not renamed yet.

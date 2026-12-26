@@ -8,19 +8,19 @@ async function render(notes: string) {
 }
 
 it('renders Markdown headings, lists, emphasis, links and code', async () => {
-  const output = await render('## Fixed\n\n- **Playback** stays active.\n- Use `Cherry`.\n\n[Release](https://github.com/inane-tools/cherry/releases/tag/v2.0.1)');
+  const output = await render('## Fixed\n\n- **Playback** stays active.\n- Use `Cherry`.\n\n[Release](https://github.com/muimidev/cherry/releases/tag/v2.0.1)');
   expect(output.querySelector('h2')?.textContent).toBe('Fixed');
   expect(output.querySelectorAll('li')).toHaveLength(2);
   expect(output.querySelector('strong')?.textContent).toBe('Playback');
   expect(output.querySelector('code')?.textContent).toBe('Cherry');
-  expect(output.querySelector('a')?.getAttribute('href')).toBe('https://github.com/inane-tools/cherry/releases/tag/v2.0.1');
+  expect(output.querySelector('a')?.getAttribute('href')).toBe('https://github.com/muimidev/cherry/releases/tag/v2.0.1');
 });
 
 it('preserves GitHub HTML release notes, entities and nested lists', async () => {
-  const output = await render('<h2>Changes &amp; fixes</h2><ul><li>Player<ul><li><em>Smoother</em> transitions</li></ul></li></ul><p><a href="/inane-tools/cherry/pull/123">Details</a></p>');
+  const output = await render('<h2>Changes &amp; fixes</h2><ul><li>Player<ul><li><em>Smoother</em> transitions</li></ul></li></ul><p><a href="/muimidev/cherry/pull/123">Details</a></p>');
   expect(output.querySelector('h2')?.textContent).toBe('Changes & fixes');
   expect(output.querySelector('li li em')?.textContent).toBe('Smoother');
-  expect(output.querySelector('a')?.getAttribute('href')).toBe('https://github.com/inane-tools/cherry/pull/123');
+  expect(output.querySelector('a')?.getAttribute('href')).toBe('https://github.com/muimidev/cherry/pull/123');
 });
 
 it('strips executable markup, embedded content, styling and unsafe links', async () => {
