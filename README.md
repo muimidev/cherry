@@ -2,25 +2,24 @@
 
 # Cherry
 
-A YouTube Music desktop client for Windows and Linux, with a completely
-custom interface. Your music, my way.
+Your music, my way. A YouTube Music desktop client for Windows & Linux, with a custom user interface, written entirely in rust (Rust + GPUI).
+<sub>Developed by [muimi (formerly inane.tools)](https://muimi.dev)</sub>
 
-> ### ℹ️ Cherry has been rewritten in Rust
-> This is Cherry 3. It looks and works like the Electron app before it, without a browser running behind it, so it uses
-> about a third of the memory. It doesn’t arrive as an update: [install it](#download) and [import your data](#coming-from-cherry-2).
-> The older versions, Cherry 1 (Tauri) and Cherry 2 (Electron), are discontinued. 2.5.0 is the last one, and its code is in the
-> branch [`electron`](https://github.com/muimidev/cherry/tree/electron).
-> inane.tools is now [muimi](https://muimi.dev) (.tools domains are expensive).
+> ### ⚠️ Notice for users of older versions of Cherry
+> Cherry 3.0 is a complete rewrite of the old 2.x version, so you can not use Cherry's own updater for it.
+> You will need to redownload it, [from here](#download) and then migrate your data from the old version to it.
 
-I didn’t like how YouTube Music looked or felt to use, and I couldn’t find an
-alternative I liked. So I made my own.
+> ### ℹ️ 1.x and 2.x Discontinuation notice
+> The older versions, Cherry 1 (Tauri) and Cherry 2 (Electron), are discontinued and unlisted.
+> 2.5 will remain up on this repo for a bit so that older 2.x versions can still update to it but it will be removed soon.
 
-Made by [muimi](https://muimi.dev). More about Cherry at
-[cherry.muimi.dev](https://cherry.muimi.dev).
+I didn’t like how YouTube Music looked or felt to use, and I couldn’t find an alternative I liked. So I made my own.
+
+More about Cherry at [cherry.muimi.dev](https://cherry.muimi.dev).
 
 ![Cherry](docs/images/screenshot.webp)
 
-<sub>Taken in Cherry 2. Cherry 3 looks the same.</sub>
+<sub>Screenshot taken with the old version of Cherry, To be retaken (it looks exactly the same)</sub>
 
 > ### ⚠️ Disclaimer
 > Cherry is an unofficial client and is **not affiliated with, endorsed by, or
@@ -50,25 +49,37 @@ See [the website](https://cherry.muimi.dev) for more, or the
 
 ## Download
 
-Get Cherry 3 from [GitHub Releases](https://github.com/muimidev/cherry/releases). Take the newest version that starts
-with 3: for now, GitHub marks a 2.x version as the latest, because Cherry 2 looks for its last update there.
+Get Cherry 3.0 from [GitHub Releases](https://github.com/muimidev/cherry/releases). Take the newest version that starts
+with 3.0.
+
+2.5 will remain marked as "Latest version" for a bit, as the older 2.x versions look for their last update from here.
 
 - **Windows**, 64-bit: `Cherry-…-setup.exe`. It isn’t signed, so Windows may warn about an unknown publisher. It installs for
   your user only, and is removed under Installed apps.
-- **Linux**, 64-bit, new and tried on few computers:
+- **Linux**, 64-bit: install it from [FlatPark](https://flatpark.org/apps/dev.muimi.cherry/), and new versions arrive with your
+  other Flatpak updates:
+
+  [![Get it on FlatPark](https://flatpark.org/badges/get-it-on-flatpark.svg)](https://flatpark.org/apps/dev.muimi.cherry/)
+
+  ```bash
+  flatpak remote-add --if-not-exists --user flatpark https://dl.flatpark.org/flatpark.flatpakrepo
+  flatpak install --user flatpark dev.muimi.cherry
+  ```
+
+  Or download it from the releases:
   - `.tar.gz` uses your system’s libraries (see [Develop](#develop)). Unpack it and run its `install.sh`, which installs for your
     user only, in `~/.local`.
   - `.flatpak` brings what it needs: `flatpak install --user ./Cherry-*-x86_64.flatpak`.
-- **macOS:** there is no Cherry 3 for it yet. The 2.x releases have the last versions for Mac.
+- **macOS:** Coming soon. Cherry 2.5 is currently the latest version for macOS.
 
 The Windows version and the Linux archive check GitHub for updates and install them when you say so. New versions of the
 `.flatpak` are installed by hand.
 
 ### Coming from Cherry 2
 
-Cherry 3 is installed beside Cherry 2 and doesn’t change it. Choose **Import** on the sign-in screen, or later in
+Cherry 3.0 is installed beside Cherry 2.x and doesn’t change it. Choose **Import** on the sign-in screen, or later in
 Settings → Data & Cache, to bring over your settings, pins, folders and recent playlists. On Windows your YouTube sign-in
-and Last.fm connection come along; on Linux, sign in again. Check what was imported before you uninstall Cherry 2.
+and Last.fm connection come along; on Linux, sign in again. Check what was imported before you uninstall the old version of Cherry.
 
 If Cherry 2 has a desktop shortcut called “Cherry”, the new one is called “Cherry Sakura”: Sakura was Cherry 3’s name while it
 was being built. The settings of those test versions are taken over by themselves, except in the Flatpak.
@@ -87,8 +98,7 @@ three short runs.
 
 - Some songs may stop early or not play. YouTube limits clients without its own playback token, and Cherry
   does not imitate one.
-- Linux is new and has been tried on few computers. macOS is untested.
-- Cherry 2's visualizer and developer tools are left out.
+- Linux is new and has been tried on few computers. macOS version not ready.
 
 [docs/STATUS.md](docs/STATUS.md) has the full list of what works, what has hardly been tested and what is missing.
 
@@ -130,11 +140,10 @@ signed in needs a keyring, such as GNOME's or KDE's. `packaging/linux/pack.sh` p
 
 ## Who built Cherry?
 
-Cherry is developed with LLMs, guided by [muimi](https://muimi.dev). Cherry 3 was written with Claude Code, with Claude
-Opus 5.5 and 5.6.
+Cherry is programmed using AI tools, but designed by a human tool.
 
-Before that, DeepSeek v4.1 Flash generated much of the original code through 1.4. Codex with GPT-6.1 Sol contributed from
-1.4.2 to 2.2, and Claude Code with Claude Opus 5.5 from 2.2.1.
+Cherry 3.0 Chitose was developed with the help of Claude Opus 5.5 & 5.6.
+The versions before 3.0 have used a mix of Deepseek v4.1 Flash, GPT-6.1 Sol & Claude Opus 5.5.
 
 Thanks to [jannuary](https://github.com/jannuary/cherry), whose fork contributed Claude-authored fixes, tests, keyboard
 shortcuts and the sleep timer to the earlier versions. Those commits are preserved in the history. See
