@@ -1,6 +1,7 @@
 //! Signing in on YouTube's own page. It runs as a second, short-lived process (`cherry --sign-in`, or `cherry-sign-in`
 //! on Linux), so the memory a web view takes is gone once it is done. It hands the session over through a pipe: it is
 //! never written to disk or shown.
+use crate::words::tr;
 use std::io::{self, BufRead, BufReader};
 use std::process::{Child, Command, Stdio};
 use std::sync::{Arc, Mutex};
@@ -22,11 +23,13 @@ fn command() -> io::Result<Command> {
     let me = std::env::current_exe()?;
     if cfg!(target_os = "linux") {
         let mut c = Command::new(me.with_file_name("cherry-sign-in"));
+        c.env("CHERRY_SIGN_IN_TITLE", tr("Sign in to YouTube Music"));
         // Its faster way of drawing leaves the window empty with some graphics drivers.
         c.env("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
         return Ok(c);
     }
     let mut c = Command::new(me);
+    c.env("CHERRY_SIGN_IN_TITLE", tr("Sign in to YouTube Music"));
     c.arg(FLAG);
     Ok(c)
 }

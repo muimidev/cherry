@@ -9,8 +9,9 @@ use crate::app::*;
 use crate::mock::{Item, Section};
 use crate::motion::*;
 use crate::state::Page;
-use crate::theme::{BLACK, Shift, WHITE, shifted, t};
+use crate::theme::{BLACK, Shift, WHITE, fade, shifted, t};
 use crate::ui::*;
+use crate::words::{many, say, tr};
 use gpui::prelude::*;
 use gpui::*;
 use std::cell::Cell;
@@ -76,7 +77,8 @@ impl Sakura {
     fn shelf_heading(&self, section: &Section, large: bool, cx: &Cx) -> Div {
         let th = t();
         let title = if large {
-            heading(section.title.clone(), 32., FontWeight::EXTRA_BOLD).line_height(relative(1.25))
+            // Letters this large stand off from their edge: this puts them under the line above and over the covers.
+            heading(section.title.clone(), 32., FontWeight::EXTRA_BOLD).line_height(relative(1.25)).ml(u(-2.))
         } else {
             heading(section.title.clone(), 19., FontWeight::BOLD).line_height(relative(1.5))
         };
@@ -110,7 +112,7 @@ impl Sakura {
             .text_color(WHITE.solid())
             .opacity(0.)
             .glow_with(card, |s| s.opacity(1.))
-            .tooltip(tip(format!("Play {title}")))
+            .tooltip(tip(say("Play {name}", &[("name", &title)])))
             .child(phf("play", if big { 24. } else { 18. }))
             .on_click(act(cx, move |s, _, _| s.play_key(&key, false)))
     }
@@ -129,6 +131,13 @@ impl Sakura {
         };
         let id = format!("{scope}-{}", item.key);
         let key = item.key.clone();
+        let (kind, line) = self.lib.badge(item);
+        let chip = kind.map(|k| {
+            let chip = row().absolute().left(u(8.)).bottom(u(8.)).h(u(20.)).px(u(8.)).rounded_full().bg(BLACK.a(0.65)).text_color(WHITE.solid());
+            chip.text_size(u(10.5)).line_height(u(20.)).font_weight(FontWeight::SEMIBOLD).whitespace_nowrap().child(k)
+        });
+        // The picture itself stays as it is: it is made for the very pixels it covers, so growing it would blur it.
+        let shade = div().absolute().inset_0().rounded(u(radius)).bg(fade(0., BLACK.a(0.5), BLACK.a(0.))).opacity(0.).glow_with(SharedString::from(id.clone()), |s| s.opacity(1.));
         col()
             .id(SharedString::from(id.clone()))
             .flex_none()
@@ -137,8 +146,8 @@ impl Sakura {
             .rounded(u(if hero { 24. } else { 20. }))
             .cursor_pointer()
             .glow(|s| s.bg(th.white(0.05)))
-            .tooltip(tip(format!("{} {}", if item.key.starts_with("song:") { "Play" } else { "Open" }, item.title)))
-            .child(div().relative().child(art_zoom(&item.art, side, radius, glow_of(SharedString::from(id.clone())))).child(self.card_play(&item.key, &item.title, id, hero, cx)))
+            .tooltip(tip(say(if item.key.starts_with("song:") { "Play {name}" } else { "Open {name}" }, &[("name", &item.title)])))
+            .child(div().relative().child(art(&item.art, side, radius)).child(shade).children(chip).child(self.card_play(&item.key, &item.title, id, hero, cx)))
             .child(
                 col()
                     .mt(u(8.))
@@ -152,7 +161,7 @@ impl Sakura {
                             .text_color(th.z(100))
                             .child(item.title.clone()),
                     )
-                    .child(div().truncate().text_size(u(11.)).line_height(u(16.5)).text_color(th.z(500)).child(item.subtitle.clone())),
+                    .child(div().truncate().text_size(u(11.)).line_height(u(16.5)).text_color(th.z(500)).child(line)),
             )
             .on_click(act(cx, move |s, _, _| s.open_key(&key)))
             .on_mouse_down(MouseButton::Right, menu_for(cx, item.key.clone()))
@@ -171,7 +180,7 @@ impl Sakura {
             .rounded(u(16.))
             .cursor_pointer()
             .glow(|s| s.bg(th.white(0.05)))
-            .tooltip(tip(format!("Play {}", item.title)))
+            .tooltip(tip(say("Play {name}", &[("name", &item.title)])))
             .child(div().relative().flex_none().child(art(&item.art, 48., 8.)).child(
                 centre().absolute().inset_0().rounded(u(8.)).bg(BLACK.a(0.65)).text_color(WHITE.solid()).opacity(0.).glow_with(id, |s| s.opacity(1.)).child(phf("play", 18.)),
             ))
@@ -242,7 +251,8 @@ impl Sakura {
             let key = key.clone();
             nav_button(SharedString::from(format!("{id}-{key}")), 32., ph(icon, 20.))
                 .absolute()
-                .top(u(-44.))
+                // Level with the title, which is larger over the first shelf.
+                .top(u(if hero { -48. } else { -44. }))
                 .right(u(right))
                 .when(off, |d| d.opacity(0.3).cursor_default())
                 .on_click(act(cx, move |s, _, _| {
@@ -253,11 +263,12 @@ impl Sakura {
         };
         // Nothing is measured on the first frame; assume an overflowing shelf.
         let overflows = max > 1. || view == 0.;
+        // In the columns of the buttons after the chips; the shelf itself goes on to the window's edge, 24 further.
         div()
             .relative()
             .mr(u(-24.))
             .when(!buttons, |d| d.ml(u(-8.)))
-            .when(overflows, |d| d.child(arrow("left", "caret-left", 56., x < 1., -1.)).child(arrow("right", "caret-right", 16., view > 0. && x > max - 1., 1.)))
+            .when(overflows, |d| d.child(arrow("left", "caret-left", 64., x < 1., -1.)).child(arrow("right", "caret-right", 24., view > 0. && x > max - 1., 1.)))
             .child(div().id(SharedString::from(key.clone())).w_full().overflow_hidden().track_scroll(&handle).child(strip.pb(u(4.)).pr(u(24.)).flex_none()).flex())
     }
 
@@ -285,7 +296,11 @@ impl Sakura {
             .mb(u(32.))
             .pt(u(8.))
             .on_mouse_down(MouseButton::Right, menu_for(cx, key))
-            .children(banner.map(|b| wide_art(b, 1080., 224., 16.).rounded(u(16.)).bg(th.white(0.05))))
+            .children(banner.map(|b| {
+                // While it is unknown its place is kept.
+                let strip = if b.is_empty() { div().w_full().h(u(224.)) } else { wide_art(b, 1080., 224., 16.) };
+                strip.rounded(u(16.)).bg(th.white(0.05))
+            }))
             .child(
                 div()
                     .flex()
@@ -326,7 +341,7 @@ impl Sakura {
                         d.child(
                             div()
                                 .id("description")
-                                .tooltip(tip(description.to_owned()))
+                                .when(description != BLANK, |d| d.tooltip(tip(description.to_owned())))
                                 .mt(u(4.))
                                 .truncate()
                                 .text_size(u(12.))
@@ -338,9 +353,13 @@ impl Sakura {
             )
             .children(buttons)
     }
-    fn creator_chip(&self, name: String, picture: Option<String>, page: Page, cx: &Cx) -> AnyElement {
+    /// Who made it, unless that isn't known yet.
+    fn creator_chip(&self, name: String, picture: Option<String>, page: Page, cx: &Cx) -> Option<AnyElement> {
+        if name.is_empty() {
+            return None;
+        }
         let th = t();
-        row()
+        let chip = row()
             .id("creator")
             .flex_none()
             .h(u(24.))
@@ -356,8 +375,8 @@ impl Sakura {
             .glow(|s| s.bg(th.control_hover()).text_color(th.white(1.)))
             .children(picture.map(|p| art(&p, 20., 10.)))
             .child(name)
-            .on_click(act(cx, move |s, _, _| s.go(page.clone())))
-            .into_any_element()
+            .on_click(act(cx, move |s, _, _| s.go(page.clone())));
+        Some(chip.into_any_element())
     }
     fn wide_button(&self, id: &'static str, label: &str, icon: Div, accent: bool) -> Stateful<Div> {
         let th = t();
@@ -383,10 +402,10 @@ impl Sakura {
     fn collection_buttons(&self, key: &str, cx: &Cx) -> Div {
         let th = t();
         let (a, b) = (key.to_owned(), key.to_owned());
-        row().gap(u(8.)).child(self.wide_button("page-play", "Play", phf("play", 18.), true).on_click(act(cx, move |s, _, _| s.play_key(&a, false)))).child(
+        row().gap(u(8.)).child(self.wide_button("page-play", tr("Play"), phf("play", 18.), true).on_click(act(cx, move |s, _, _| s.play_key(&a, false)))).child(
             nav_button("page-shuffle", 40., ph("shuffle", 18.))
                 .when(self.shuffle, |d| d.text_color(th.accent2()))
-                .tooltip(tip("Shuffle play"))
+                .tooltip(tip(tr("Shuffle play")))
                 .on_click(act(cx, move |s, _, _| s.play_key(&b, true))),
         )
     }
@@ -404,9 +423,9 @@ impl Sakura {
             .text_color(th.z(500))
             .child(div().w(u(24.)).text_center().child("#"))
             .child(div().w(u(40.)))
-            .child(div().flex_1().child("TITLE"))
-            .when(popular, |d| d.child(div().id("popularity").w(u(64.)).text_center().tooltip(tip("Relative YouTube plays within this album")).child("POPULARITY")))
-            .child(div().id("duration").w(u(48.)).flex().justify_end().tooltip(tip("Duration")).child(ph("clock", 13.)))
+            .child(div().flex_1().child(tr("TITLE")))
+            .when(popular, |d| d.child(div().id("popularity").w(u(64.)).text_center().tooltip(tip(tr("Relative YouTube plays within this album"))).child(tr("POPULARITY"))))
+            .child(div().id("duration").w(u(48.)).flex().justify_end().tooltip(tip(tr("Duration"))).child(ph("clock", 13.)))
     }
 
     /// Plays `list` from the clicked row. `source` is what the queue says it came from.
@@ -455,7 +474,7 @@ impl Sakura {
                 let level = popularity(track.plays, min, max);
                 centre()
                     .id(("bars", i))
-                    .tooltip(tip(format!("{} plays · {level} of 5 popularity bars within this album", grouped(track.plays))))
+                    .tooltip(tip(say("{plays} plays · {level} of 5 popularity bars within this album", &[("plays", &grouped(track.plays)), ("level", &level)])))
                     .flex_none()
                     .w(u(64.))
                     .gap(u(3.))
@@ -554,14 +573,19 @@ impl Sakura {
             Some(crate::live::Load::Failed(_)) if !empty => None,
             Some(crate::live::Load::Failed(why)) => {
                 let (icon, title) =
-                    if why.starts_with("Could not reach") { ("wifi-slash", "No connection to YouTube Music") } else { ("link-break", "This page could not be opened") };
-                let retry = pill_button("retry", "Try again", Some("arrow-clockwise"), Tone::Plain).mt(u(20.)).on_click(act(cx, |s, _, _| s.reload_page()));
+                    if why.starts_with("Could not reach") { ("wifi-slash", tr("No connection to YouTube Music")) } else { ("link-break", tr("This page could not be opened")) };
+                let retry = pill_button("retry", tr("Try again"), Some("arrow-clockwise"), Tone::Plain).mt(u(20.)).on_click(act(cx, |s, _, _| s.reload_page()));
                 Some(empty_note(icon, title, why.clone()).child(retry))
             }
             Some(crate::live::Load::Done) => None,
             // Placeholders breathe while they wait.
             _ => empty.then(|| skeleton().opacity(self.breath())),
         }
+    }
+    /// Whether the open page is still on its way.
+    fn loading(&self) -> bool {
+        use crate::live::Load;
+        self.live.is_some() && self.load_key().is_some_and(|k| !matches!(self.load_state(&k), Some(Load::Done | Load::Failed(_))))
     }
     /// Fades a page's content in when it takes the place of its placeholders, or of what was there before.
     fn arriving(&self, content: Div) -> AnyElement {
@@ -572,6 +596,12 @@ impl Sakura {
     fn shelf_skeleton(hero: bool, grid: bool) -> Div {
         let th = t();
         let bone = move || div().bg(th.white(0.05)).rounded(u(4.));
+        // As large as what comes, so that nothing moves when it does.
+        let line = move |h: f32, w: f32| row().h(u(h)).child(bone().h(u(h - 6.)).w(relative(w)));
+        let cover_card = move |w: f32, hero: bool| {
+            let cover = bone().size(u(w - 16.)).rounded(u(if hero { 16. } else { 12. }));
+            col().flex_none().w(u(w)).p(u(8.)).child(cover).child(line(if hero { 22.5 } else { 18. }, 0.75).mt(u(8.))).child(line(16.5, 0.5))
+        };
         let card = move |w: f32| {
             let cover = bone().size(u(w)).rounded(u(if w > 170. { 16. } else { 12. }));
             col().flex_none().w(u(w)).child(cover).child(bone().mt(u(8.)).h(u(12.)).w(relative(0.75))).child(bone().mt(u(8.)).h(u(12.)).w(relative(0.5)))
@@ -580,9 +610,34 @@ impl Sakura {
             return div().flex().flex_wrap().gap_x(u(12.)).gap_y(u(20.)).children((0..12).map(|_| card(144.)));
         }
         col().overflow_hidden().children((0..2).map(|i| {
-            let w = if hero && i == 0 { 224. } else { 160. };
-            col().mb(u(32.)).child(bone().mb(u(12.)).h(u(24.)).w(u(160.)).rounded(u(8.))).child(div().flex().gap(u(12.)).children((0..7).map(|_| card(w))))
+            let first = hero && i == 0;
+            let title = row().mb(u(12.)).h(u(if first { 40. } else { 32. })).child(bone().h(u(if first { 28. } else { 20. })).w(u(if first { 220. } else { 160. })).rounded(u(8.)));
+            let w = if first { 224. } else { 160. };
+            col().mb(u(if hero { 32. } else { 36. })).child(title).child(div().flex().ml(u(-8.)).pb(u(4.)).gap(u(12.)).children((0..9).map(|_| cover_card(w, first))))
         }))
+    }
+    /// Explore starts with a row of buttons.
+    fn explore_skeleton() -> Div {
+        let button = || div().flex_none().w(u(144.)).h(u(53.)).rounded(u(8.)).bg(t().white(0.05));
+        let buttons = row().gap(u(12.)).pb(u(4.)).mb(u(36.)).children((0..3).map(|_| button()));
+        col().child(buttons).child(Self::shelf_skeleton(false, false))
+    }
+    /// The top of a page that nothing is known of yet, as large as it will be: an artist's, or a list's with its buttons.
+    fn header_skeleton(artist: bool) -> Div {
+        let th = t();
+        let bone = move |w: f32, h: f32, radius: f32| div().flex_none().w(u(w)).h(u(h)).rounded(u(radius)).bg(th.white(0.05));
+        let heading = col().child(bone(128., 24., 12.)).child(row().mt(u(8.)).h(u(36.)).child(bone(240., 24., 6.)));
+        let text = if artist {
+            heading.child(row().mt(u(4.)).h(u(18.)).child(bone(320., 10., 4.)))
+        } else {
+            col().justify_between().child(heading).child(row().gap(u(8.)).child(bone(96., 40., 20.)).child(bone(40., 40., 20.)))
+        };
+        let cover = bone(144., 144., if artist { 72. } else { 12. });
+        // The cover stands out from the banner behind it.
+        let cover = if artist { div().flex_none().size(u(144.)).rounded(u(72.)).bg(th.surface.solid()).child(cover) } else { cover };
+        let beside = div().flex().relative().items_stretch().gap(u(20.)).child(cover).child(text.flex_1().min_w_0().when(artist, |d| d.pt(u(64.))));
+        let banner = artist.then(|| div().w_full().h(u(224.)).rounded(u(16.)).bg(th.white(0.05)));
+        col().mb(u(32.)).pt(u(8.)).children(banner).child(beside.when(artist, |d| d.mt(u(-56.)).px(u(20.))))
     }
     fn list_skeleton(rows: usize) -> Div {
         let th = t();
@@ -607,11 +662,13 @@ impl Sakura {
     fn totals(&self, list: &[String]) -> Vec<String> {
         let secs: f32 = list.iter().filter_map(|id| self.lib.track(id)).map(|t| t.seconds).sum();
         let (h, m) = (secs as u32 / 3600, secs as u32 / 60 % 60);
-        let time = if h > 0 { format!("{h} hr {m} min") } else { format!("{m} min") };
-        vec![format!("{} songs", list.len()), time]
+        let time = if h > 0 { say("{h} hr {m} min", &[("h", &h), ("m", &m)]) } else { say("{m} min", &[("m", &m)]) };
+        vec![many("{n} songs", list.len()), time]
     }
 }
 
+/// Keeps the place of a line that isn't known yet.
+const BLANK: &str = "\u{a0}";
 /// A track row's height with the gap below it, while it is only a placeholder.
 const TRACK: f32 = 54.;
 

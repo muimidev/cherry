@@ -3,6 +3,7 @@
 //! The program is a single file. Named `…setup….exe` it copies itself to the programs folder, adds shortcuts
 //! and an entry under Installed apps, and starts the copy. The same file updates an older copy.
 use crate::app::{APP_ID, APP_NAME};
+use crate::words::tr;
 use std::ffi::OsString;
 use std::os::windows::ffi::OsStringExt;
 use std::path::{Path, PathBuf};
@@ -90,7 +91,8 @@ pub fn run() -> bool {
         if !installed() {
             return true;
         }
-        let question = format!("Remove {APP_NAME}?\n\nYour settings and sign-in stay on this computer.");
+        crate::words::speak(&crate::live::saved_language());
+        let question = format!("{}\n\n{}", tr("Remove Cherry?"), tr("Your settings and sign-in stay on this computer."));
         let quiet = std::env::args().nth(2).as_deref() == Some(QUIET);
         if !quiet && say(&question, MB_YESNO | MB_ICONQUESTION) != MESSAGEBOX_RESULT(6) {
             return true;

@@ -11,6 +11,7 @@ use crate::motion::*;
 use crate::state::*;
 use crate::theme::{WHITE, t};
 use crate::ui::*;
+use crate::words::{many, say, tr};
 use gpui::prelude::*;
 use gpui::*;
 
@@ -53,6 +54,11 @@ impl Entry {
 fn brand(name: &str, size: f32) -> AnyElement {
     crate::views::brand(name, size).text_color(t().z(200)).into_any_element()
 }
+/// A playlist's cover with a plus on its corner: what adds to it.
+fn added_to(cover: &str) -> AnyElement {
+    let plus = centre().absolute().bottom(u(-4.)).right(u(-4.)).size(u(12.)).rounded_full().bg(t().accent_button()).text_color(WHITE.solid()).child(ph("plus", 10.));
+    div().relative().flex_none().size(u(20.)).child(art(cover, 20., 4.)).child(plus).into_any_element()
+}
 /// Copies a made-up link, so the menu items do something real.
 fn copy_link(host: &'static str, key: &str) -> impl Fn(&mut Sakura, &mut Window, &mut Cx) + 'static {
     let (kind, id) = split(key);
@@ -64,7 +70,7 @@ fn copy_link(host: &'static str, key: &str) -> impl Fn(&mut Sakura, &mut Window,
     };
     move |s, _, cx| {
         cx.write_to_clipboard(ClipboardItem::new_string(format!("https://{host}/{path}")));
-        s.notice("Link copied.");
+        s.notice(tr("Link copied."));
     }
 }
 
@@ -109,19 +115,21 @@ impl Sakura {
         let me = &self.lib.channels[self.channel];
         let mut rows: Vec<AnyElement> = match self.popup? {
             Popup::Account => vec![
-                Self::app_row("menu-profile", art(&me.art, 20., 10.).into_any_element(), "Profile", None).on_click(act(cx, |s, _, _| s.go(Page::Profile))).into_any_element(),
-                Self::app_row("menu-switch", icon("user-switch"), "Switch account", Some(ph("caret-right", 18.).text_color(th.z(500))))
+                Self::app_row("menu-profile", art(&me.art, 20., 10.).into_any_element(), tr("Profile"), None).on_click(act(cx, |s, _, _| s.go(Page::Profile))).into_any_element(),
+                Self::app_row("menu-switch", icon("user-switch"), tr("Switch account"), Some(ph("caret-right", 18.).text_color(th.z(500))))
                     .on_click(act(cx, |s, _, _| s.popup = Some(Popup::Channels)))
                     .into_any_element(),
                 Self::app_line().into_any_element(),
-                Self::app_row("menu-settings", icon("gear-six"), "Settings", None).on_click(act(cx, |s, _, _| s.go(Page::Settings))).into_any_element(),
-                Self::app_row("menu-keys", icon("keyboard"), "Keyboard shortcuts", None).on_click(act(cx, |s, w, cx| s.open_dialog(Dialog::Shortcuts, w, cx))).into_any_element(),
-                Self::app_row("menu-about", crate::views::logo(20.).into_any_element(), "About Cherry", None).on_click(act(cx, |s, _, _| s.go(Page::About))).into_any_element(),
+                Self::app_row("menu-settings", icon("gear-six"), tr("Settings"), None).on_click(act(cx, |s, _, _| s.go(Page::Settings))).into_any_element(),
+                Self::app_row("menu-keys", icon("keyboard"), tr("Keyboard shortcuts"), None)
+                    .on_click(act(cx, |s, w, cx| s.open_dialog(Dialog::Shortcuts, w, cx)))
+                    .into_any_element(),
+                Self::app_row("menu-about", crate::views::logo(20.).into_any_element(), tr("About Cherry"), None).on_click(act(cx, |s, _, _| s.go(Page::About))).into_any_element(),
                 Self::app_line().into_any_element(),
-                Self::app_row("menu-quit", icon("sign-out"), "Quit Cherry", None).on_click(act(cx, |_, _, cx| cx.quit())).into_any_element(),
+                Self::app_row("menu-quit", icon("sign-out"), tr("Quit Cherry"), None).on_click(act(cx, |_, _, cx| cx.quit())).into_any_element(),
             ],
             Popup::Channels => {
-                let back = Self::app_row("menu-back", icon("caret-left"), "Switch account", None)
+                let back = Self::app_row("menu-back", icon("caret-left"), tr("Switch account"), None)
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_color(th.z(400))
                     .on_click(act(cx, |s, _, _| s.popup = Some(Popup::Account)));
@@ -143,10 +151,28 @@ impl Sakura {
         };
         if self.settings.error_log && self.popup == Some(Popup::Account) {
             // Above "About Cherry", the line and "Quit Cherry".
-            let log = Self::app_row("menu-log", icon("warning"), "Error log", None).on_click(act(cx, |s, w, cx| s.open_log(w, cx)));
+            let log = Self::app_row("menu-log", icon("warning"), tr("Error log"), None).on_click(act(cx, |s, w, cx| s.open_log(w, cx)));
             rows.insert(rows.len() - 3, log.into_any_element());
         }
-        Some(self.app_menu(rows, 38., true, cx))
+        Some(self.app_menu(vec![self.turning(rows)], 38., true, cx))
+    }
+    /// The account menu's rows. Going to the accounts and back turns a page in the open menu, whose height follows.
+    fn turning(&self, rows: Vec<AnyElement>) -> AnyElement {
+        let deeper = self.popup == Some(Popup::Channels);
+        let (name, other, side) = if deeper { ("menu-accounts", "menu-account", 16.) } else { ("menu-account", "menu-accounts", -16.) };
+        // The menu itself comes in with its rows in place.
+        let k = tween_from(SharedString::from(format!("{name}-in")), if self.stage.popup.k < 1. { 1. } else { 0. }, 1., 200., cubic_out);
+        let cell = self.height(name);
+        // Not measured before it is first drawn: until then the menu stays as high as it was.
+        let full = Some(cell.get()).filter(|h| *h > px(0.)).unwrap_or_else(|| self.height(other).get());
+        let note = move |b: Bounds<Pixels>, window: &mut Window, _: &mut App| {
+            if cell.replace(b.size.height) != b.size.height {
+                window.request_animation_frame();
+            }
+        };
+        let rows = page_in(col().w_full().flex_none(), k, side).child(canvas(note, |_, _, _, _| {}).absolute().inset_0()).children(rows);
+        let high = (full > px(0.)).then(|| px(tween("menu-height", f32::from(full), 200., cubic_out)));
+        col().w_full().when_some(high, |d, h| d.h(h).overflow_hidden()).child(rows).into_any_element()
     }
 
     pub fn new_menu(&self, cx: &Cx) -> Option<AnyElement> {
@@ -154,10 +180,10 @@ impl Sakura {
             return None;
         }
         let rows = vec![
-            Self::app_row("new-playlist", ph("playlist", 20.).into_any_element(), "New playlist", None)
+            Self::app_row("new-playlist", ph("playlist", 20.).into_any_element(), tr("New playlist"), None)
                 .on_click(act(cx, |s, w, cx| s.open_dialog(Dialog::NewPlaylist(vec![]), w, cx)))
                 .into_any_element(),
-            Self::app_row("new-folder", ph("folder-plus", 20.).into_any_element(), "New folder", None)
+            Self::app_row("new-folder", ph("folder-plus", 20.).into_any_element(), tr("New folder"), None)
                 .on_click(act(cx, |s, w, cx| s.open_dialog(Dialog::Folder(None), w, cx)))
                 .into_any_element(),
         ];
@@ -187,16 +213,17 @@ impl Sakura {
                     s.popup = None;
                 }))
         };
-        let times = [(5, "5 minutes"), (15, "15 minutes"), (30, "30 minutes"), (45, "45 minutes"), (60, "1 hour"), (90, "1.5 hours")];
+        let times =
+            [5, 15, 30, 45, 60, 90].map(|m| (m, if m < 60 { many("{n} minutes", m as usize) } else { tr(if m == 60 { tr("1 hour") } else { tr("1.5 hours") }).to_owned() }));
         let card = glass(col(), 12.)
             .w(u(208.))
             .py(u(6.))
             .shadow(drop_shadow(18., 50., 0.5))
-            .child(div().px(u(12.)).pb(u(4.)).pt(u(2.)).text_size(u(10.)).font_weight(FontWeight::SEMIBOLD).text_color(th.z(500)).child("SLEEP TIMER"))
+            .child(div().px(u(12.)).pb(u(4.)).pt(u(2.)).text_size(u(10.)).font_weight(FontWeight::SEMIBOLD).text_color(th.z(500)).child(tr("SLEEP TIMER")))
             .children(times.iter().map(|(m, text)| item("sleep", (*text).to_owned(), matches!(self.sleep, Sleep::Time(n, _) if n == *m), Sleep::Time(*m, *m as f32 * 60.))))
-            .child(item("sleep", "End of track".into(), self.sleep == Sleep::Track, Sleep::Track))
+            .child(item("sleep", tr("End of track").into(), self.sleep == Sleep::Track, Sleep::Track))
             .when(self.sleep != Sleep::Off, |d| {
-                d.child(div().my(u(4.)).h(px(1.)).bg(th.white(0.1))).child(item("sleep", "Turn off".into(), false, Sleep::Off).text_color(th.rose()))
+                d.child(div().my(u(4.)).h(px(1.)).bg(th.white(0.1))).child(item("sleep", tr("Turn off").into(), false, Sleep::Off).text_color(th.rose()))
             })
             .on_mouse_down_out(cx.listener(|s, _, _, cx| {
                 s.close_popup();
@@ -217,10 +244,10 @@ impl Sakura {
             Entry::new(label, icon, move |_, w, cx| input.update(cx, |i, cx| i.edit(what, w, cx))).off(off)
         };
         vec![
-            row("Cut", "scissors", !copied, TextEdit::Cut),
-            row("Copy", "copy", !copied, TextEdit::Copy),
-            row("Paste", "clipboard-text", !pasted, TextEdit::Paste),
-            row("Select all", "selection-all", !some, TextEdit::SelectAll).split(),
+            row(tr("Cut"), "scissors", !copied, TextEdit::Cut),
+            row(tr("Copy"), "copy", !copied, TextEdit::Copy),
+            row(tr("Paste"), "clipboard-text", !pasted, TextEdit::Paste),
+            row(tr("Select all"), "selection-all", !some, TextEdit::SelectAll).split(),
         ]
     }
     fn menu_rows(&self, key: &str, playlist: Option<&str>) -> (Vec<Entry>, Vec<Entry>) {
@@ -230,23 +257,23 @@ impl Sakura {
         let pinned = self.lib.pins.iter().any(|p| p == key);
         let play = {
             let k = k();
-            Entry::new("Play", "play", move |s, _, _| s.play_key(&k, false))
+            Entry::new(tr("Play"), "play", move |s, _, _| s.play_key(&k, false))
         };
         let queue = {
             let k = k();
-            Entry::new("Add to queue", "queue", move |s, _, cx| {
+            Entry::new(tr("Add to queue"), "queue", move |s, _, cx| {
                 s.enqueue(&k, cx);
             })
         };
         let pin = {
             let k = k();
-            let e = Entry::new(if pinned { "Unpin" } else { "Pin to sidebar" }, "push-pin", move |s, _, _| s.lib.toggle_pin(&k));
+            let e = Entry::new(if pinned { tr("Unpin") } else { tr("Pin to sidebar") }, "push-pin", move |s, _, _| s.lib.toggle_pin(&k));
             if pinned { e.drawn(phf("push-pin", 18.).text_color(t().accent2()).into_any_element()) } else { e }
         };
         let copies = || {
             vec![
-                Entry::new("Copy music link", "", copy_link("music.youtube.com", key)).drawn(brand("youtube-music", 18.)).split(),
-                Entry::new("Copy video link", "youtube-logo", copy_link("www.youtube.com", key)),
+                Entry::new(tr("Copy music link"), "", copy_link("music.youtube.com", key)).drawn(brand("youtube-music", 18.)).split(),
+                Entry::new(tr("Copy video link"), "youtube-logo", copy_link("www.youtube.com", key)),
             ]
         };
         match kind {
@@ -254,25 +281,25 @@ impl Sakura {
                 let Some(track) = self.lib.track(id) else { return (vec![], vec![]) };
                 let (album, a, b, c) = (track.album.clone(), k(), own.clone(), own.clone());
                 let default = self.lib.playlist(&self.settings.save_in).filter(|p| p.owned);
-                let label = default.map_or("Add to playlist…".into(), |p| format!("Add to “{}”", p.title));
+                let label = default.map_or(tr("Add to playlist…").into(), |p| say("Add to “{name}”", &[("name", &p.title)]));
                 let add = Entry::new(label, "plus-circle", move |s, w, cx| s.save_song(&b, w, cx));
-                let add = if let Some(p) = default { add.drawn(art(&p.art, 20., 4.).into_any_element()) } else { add };
-                let mut rows = vec![Entry::new("Start mix", "", move |s, _, _| s.play_key(&a, false)).drawn(brand("mix", 20.))];
+                let add = if let Some(p) = default { add.drawn(added_to(&p.art)) } else { add };
+                let mut rows = vec![Entry::new(tr("Start mix"), "", move |s, _, _| s.play_key(&a, false)).drawn(brand("mix", 20.))];
                 if default.is_some() {
                     let song = own.clone();
-                    rows.push(Entry::new("Add to another playlist…", "playlist", move |s, w, cx| s.open_dialog(Dialog::Picker(vec![song.clone()]), w, cx)));
+                    rows.push(Entry::new(tr("Add to another playlist…"), "playlist", move |s, w, cx| s.open_dialog(Dialog::Picker(vec![song.clone()]), w, cx)));
                 }
                 // Videos have none, and some answers don't say.
                 if !album.is_empty() {
-                    rows.push(Entry::new("Go to album", "vinyl-record", move |s, _, _| s.go(Page::Album(album.clone()))));
+                    rows.push(Entry::new(tr("Go to album"), "vinyl-record", move |s, _, _| s.go(Page::Album(album.clone()))));
                 }
-                rows.push(Entry::new("Song credits", "info", move |s, w, cx| s.open_dialog(Dialog::Credits(c.clone()), w, cx)));
+                rows.push(Entry::new(tr("Song credits"), "info", move |s, w, cx| s.open_dialog(Dialog::Credits(c.clone()), w, cx)));
                 rows.extend(copies());
                 if let Some(p) = playlist {
                     let (p, at) = p.rsplit_once('#').map_or((p, None), |(p, i)| (p, i.parse::<usize>().ok()));
                     let p = p.to_owned();
                     rows.push(
-                        Entry::new("Remove from this playlist", "minus-circle", move |s, _, _| {
+                        Entry::new(tr("Remove from this playlist"), "minus-circle", move |s, _, _| {
                             s.remove_from(&p, &own, at);
                         })
                         .split(),
@@ -284,51 +311,51 @@ impl Sakura {
                 let Some(p) = self.lib.playlist(id) else { return (vec![], vec![]) };
                 let shuffle = {
                     let k = k();
-                    Entry::new("Shuffle play", "shuffle", move |s, _, _| s.play_key(&k, true))
+                    Entry::new(tr("Shuffle play"), "shuffle", move |s, _, _| s.play_key(&k, true))
                 };
                 let home = self.lib.folders.iter().find(|f| f.playlists.iter().any(|x| x == id));
                 let mut rows = vec![];
                 if p.owned {
                     let a = own.clone();
-                    rows.push(Entry::new("Edit details…", "pencil-simple", move |s, w, cx| s.open_dialog(Dialog::EditPlaylist(a.clone()), w, cx)));
+                    rows.push(Entry::new(tr("Edit details…"), "pencil-simple", move |s, w, cx| s.open_dialog(Dialog::EditPlaylist(a.clone()), w, cx)));
                     let (a, default) = (own.clone(), self.settings.save_in == id);
-                    let e = Entry::new(if default { "Clear default playlist" } else { "Set as default playlist" }, "crosshair", move |s, _, _| {
+                    let e = Entry::new(if default { tr("Clear default playlist") } else { tr("Set as default playlist") }, "crosshair", move |s, _, _| {
                         s.settings.save_in = if default { String::new() } else { a.clone() };
                     });
                     rows.push(if default { e.drawn(phf("check-circle", 18.).into_any_element()) } else { e });
                 } else {
                     let a = own.clone();
                     let saved = home.is_some() || self.lib.sidebar.iter().any(|x| x == id);
-                    rows.push(Entry::new(if saved { "Remove from library" } else { "Save to library" }, if saved { "bookmark-simple" } else { "plus" }, move |s, _, _| {
+                    rows.push(Entry::new(if saved { tr("Remove from library") } else { tr("Save to library") }, if saved { "bookmark-simple" } else { "plus" }, move |s, _, _| {
                         s.toggle_saved(&a)
                     }));
                 }
                 let mut first = true;
                 if let Some(f) = home {
                     let a = own.clone();
-                    rows.push(Entry::new(format!("Remove from “{}”", f.name), "folder-minus", move |s, _, _| s.lib.move_playlist(&a, None, 0)).split());
+                    rows.push(Entry::new(say("Remove from “{name}”", &[("name", &f.name)]), "folder-minus", move |s, _, _| s.lib.move_playlist(&a, None, 0)).split());
                     first = false;
                 }
                 for f in self.lib.folders.iter().filter(|f| home.is_none_or(|h| h.id != f.id)) {
                     let (a, to) = (own.clone(), f.id.clone());
-                    let e = Entry::new(format!("Move to “{}”", f.name), "folder", move |s, _, _| s.lib.move_playlist(&a, Some(&to), 0));
+                    let e = Entry::new(say("Move to “{name}”", &[("name", &f.name)]), "folder", move |s, _, _| s.lib.move_playlist(&a, Some(&to), 0));
                     rows.push(if first { e.split() } else { e });
                     first = false;
                 }
-                rows.push(Entry::new("New folder…", "folder-plus", |s, w, cx| s.open_dialog(Dialog::Folder(None), w, cx)));
+                rows.push(Entry::new(tr("New folder…"), "folder-plus", |s, w, cx| s.open_dialog(Dialog::Folder(None), w, cx)));
                 rows.extend(copies());
                 if p.owned {
                     let a = own.clone();
-                    rows.push(Entry::new("Delete playlist…", "trash", move |s, w, cx| s.open_dialog(Dialog::DeletePlaylist(a.clone()), w, cx)).danger().split());
+                    rows.push(Entry::new(tr("Delete playlist…"), "trash", move |s, w, cx| s.open_dialog(Dialog::DeletePlaylist(a.clone()), w, cx)).danger().split());
                 }
                 (vec![play, shuffle, queue, pin], rows)
             }
             "album" | "artist" => {
                 let a = k();
                 let open = if kind == "album" {
-                    Entry::new("Open album", "vinyl-record", move |s, _, _| s.open_key(&a))
+                    Entry::new(tr("Open album"), "vinyl-record", move |s, _, _| s.open_key(&a))
                 } else {
-                    Entry::new("Open artist", "user", move |s, _, _| s.open_key(&a))
+                    Entry::new(tr("Open artist"), "user", move |s, _, _| s.open_key(&a))
                 };
                 let mut rows = vec![open];
                 if kind == "album" {
@@ -343,8 +370,8 @@ impl Sakura {
                 (
                     vec![],
                     vec![
-                        Entry::new("Rename folder…", "pencil-simple", move |s, w, cx| s.open_dialog(Dialog::Folder(Some(a.clone())), w, cx)),
-                        Entry::new("Delete folder", "trash", move |s, _, _| s.lib.delete_folder(&b)).danger().split(),
+                        Entry::new(tr("Rename folder…"), "pencil-simple", move |s, w, cx| s.open_dialog(Dialog::Folder(Some(a.clone())), w, cx)),
+                        Entry::new(tr("Delete folder"), "trash", move |s, _, _| s.lib.delete_folder(&b)).danger().split(),
                     ],
                 )
             }
@@ -430,7 +457,7 @@ impl Sakura {
         let Some(i) = at.filter(|i| p.tracks.get(*i).is_some_and(|t| t == track)).or_else(|| p.tracks.iter().position(|t| t == track)) else { return };
         let entry = p.entries.get(i).cloned().unwrap_or_default();
         if self.live.is_some() && entry.is_empty() && !engine::client::is_liked(id) {
-            return self.notice("The playlist is still being updated. Try again in a moment.");
+            return self.notice(tr("The playlist is still being updated. Try again in a moment."));
         }
         if !self.edit(Edit::Remove { id: id.to_owned(), track: track.to_owned(), entry }) {
             return;
@@ -450,7 +477,7 @@ impl Sakura {
         };
         let Some(id) = id else { return self.notice("Could not copy profile link") };
         cx.write_to_clipboard(ClipboardItem::new_string(format!("https://music.youtube.com/channel/{id}")));
-        self.notice("Profile link copied");
+        self.notice(tr("Profile link copied"));
     }
     /// Whether the library shows a playlist: those with only videos are not music, unless they are asked for.
     pub fn is_listed(&self, id: &str) -> bool {

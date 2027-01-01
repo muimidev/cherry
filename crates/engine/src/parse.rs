@@ -53,7 +53,19 @@ pub fn picture(root: &Value) -> String {
     let is_list = |v: &Value| v.as_array().is_some_and(|a| !a.is_empty() && a.iter().all(|t| !t.text("url").is_empty()));
     let best = find(root, is_list).and_then(|l| l.as_array()?.iter().max_by_key(|t| t.at("width").as_u64().unwrap_or(0)));
     let url = best.map_or("", |t| t.text("url"));
-    if url.starts_with("//") { format!("https:{url}") } else { url.to_owned() }
+    full_size(if url.starts_with("//") { format!("https:{url}") } else { url.to_owned() })
+}
+/// Lists name a small copy of a cover and the queue a large one. With one address for both, it isn't loaded again
+/// when a song goes from one to the other.
+fn full_size(url: String) -> String {
+    const FULL: u32 = 544;
+    let Some((base, size)) = url.rsplit_once("=w") else { return url };
+    let mut parts = size.splitn(3, '-');
+    let (width, height) = (parts.next().unwrap_or(""), parts.next().and_then(|h| h.strip_prefix('h')).unwrap_or(""));
+    if width != height || width.parse::<u32>().map_or(true, |w| w >= FULL) {
+        return url;
+    }
+    format!("{base}=w{FULL}-h{FULL}{}", parts.next().map(|r| format!("-{r}")).unwrap_or_default())
 }
 
 static NULL: Value = Value::Null;
@@ -141,6 +153,7 @@ fn row_entry(row: &Value) -> Option<Entry> {
             art: picture(row.at("thumbnail")),
             video: kind.contains("OMV") || kind.contains("UGC"),
             credits: credits_in(row.at("menu")),
+            translated: None,
         }));
     }
 
@@ -174,6 +187,9 @@ fn browse_key(browse: &Value) -> Option<String> {
     Some(format!("{kind}:{id}"))
 }
 
+/// What the id of a song's own mix starts with. The song's id follows.
+const SONG_MIX: &str = "RDAMVM";
+
 /// A square (or wide) cover with lines under it.
 fn cover_entry(card: &Value) -> Option<Entry> {
     let title = card.label("title");
@@ -184,7 +200,8 @@ fn cover_entry(card: &Value) -> Option<Entry> {
     let runs: Vec<&Value> = card.list("subtitle.runs").iter().collect();
     let subtitle = card.label("subtitle");
     let watch = endpoint.at("watchEndpoint");
-    if !watch.text("videoId").is_empty() && !watch.text("playlistId").starts_with("RD") {
+    // A song may bring its own mix along (Listen again). Other mixes only name the song they start with.
+    if !watch.text("videoId").is_empty() && (!watch.text("playlistId").starts_with("RD") || watch.text("playlistId").starts_with(SONG_MIX)) {
         let kind = watch.text("watchEndpointMusicSupportedConfigs.watchEndpointMusicConfig.musicVideoType");
         return Some(Entry::Track(Track {
             id: watch.text("videoId").to_owned(),
@@ -196,6 +213,7 @@ fn cover_entry(card: &Value) -> Option<Entry> {
             art: picture(card),
             video: kind.contains("OMV") || kind.contains("UGC"),
             credits: credits_in(card.at("menu")),
+            translated: None,
             entry: None,
         }));
     }
@@ -329,18 +347,22 @@ fn next_page(raw: &Value, owners: &[&str]) -> Option<String> {
 pub fn page(raw: &Value) -> Page {
     let chips = find_key(raw, "chipCloudRenderer").map_or(&[][..], |c| c.list("chips"));
     let filters = chips.iter().map(|c| c.at("chipCloudChipRenderer")).filter_map(|c| Some((c.label("text"), target(c.at("navigationEndpoint.browseEndpoint"))?)));
-    let mut mixes: Vec<Target> = vec![];
+    let mut mixes: Vec<Mix> = vec![];
     each(raw, |o| {
-        if let Some(mix) = o.get("watchPlaylistEndpoint").filter(|m| m.text("playlistId").starts_with("RD") && !m.text("params").is_empty()) {
+        // Only a cover's own link names a mix's first song: a row's is the song in that row.
+        let cover = COVERS.iter().find_map(|k| o.get(*k)).map(|c| c.at("navigationEndpoint.watchEndpoint")).filter(|w| !w.text("playlistId").starts_with(SONG_MIX));
+        let list = o.get("watchPlaylistEndpoint").filter(|m| !m.text("params").is_empty());
+        for mix in cover.into_iter().chain(list).filter(|m| m.text("playlistId").starts_with("RD")) {
             let id = browse_id(mix.text("playlistId"));
             if mixes.iter().all(|m| m.id != id) {
-                mixes.push(Target { id, params: mix.text("params").to_owned() });
+                mixes.push(Mix { id, video: mix.text("videoId").to_owned(), params: mix.text("params").to_owned() });
             }
         }
         true
     });
     Page {
         mixes,
+        translated: false,
         header: header(raw),
         sections: sections(raw),
         filters: filters.filter(|f| !f.0.is_empty() && f.1.id == "FEmusic_home").collect(),
@@ -560,7 +582,8 @@ fn panel_track(v: &Value) -> Option<Track> {
     Some(Track {
         id: id.to_owned(),
         title,
-        artists: artists_in(if short.is_empty() { &long } else { &short }),
+        // Only the long line links the artists' pages. Without links the short one is clearer: it has nothing but names.
+        artists: artists_in(if short.is_empty() || long.iter().any(|r| run_browse(r).text("browseId").starts_with("UC")) { &long } else { &short }),
         album: album_in(&long),
         seconds: clock(&v.label("lengthText")).unwrap_or(0.),
         art: picture(v.at("thumbnail")),
@@ -585,6 +608,13 @@ pub fn radio(raw: &Value) -> Radio {
         }
     }
     Radio { tracks: tracks.split_off(from), next: token_of(panel) }
+}
+
+/// Songs that were asked for by their ids.
+pub fn queued(raw: &Value) -> Vec<Track> {
+    let direct = |d: &Value| panel_track(d.at("content.playlistPanelVideoRenderer"));
+    let wrapped = |d: &Value| panel_track(d.at("content.playlistPanelVideoWrapperRenderer.primaryRenderer.playlistPanelVideoRenderer"));
+    raw.list("queueDatas").iter().filter_map(|d| direct(d).or_else(|| wrapped(d))).collect()
 }
 
 /// The music video that goes with a song, from the song's watch queue.
@@ -797,6 +827,21 @@ mod tests {
     }
 
     #[test]
+    fn queued_songs_keep_their_artists_pages() {
+        let to = |text: &str, id: &str| json!({"text": text, "navigationEndpoint": {"browseEndpoint": {"browseId": id}}});
+        let song = |long: Value| {
+            json!({"videoId": "a", "title": {"runs": [{"text": "A"}]}, "longBylineText": {"runs": long},
+            "shortBylineText": {"runs": [{"text": "One"}, {"text": " & "}, {"text": "Two"}]}})
+        };
+        let linked =
+            panel_track(&song(json!([to("One", "UC1"), {"text": " & "}, to("Two", "UC2"), {"text": " • "}, to("Record", "MPREb_1"), {"text": " • "}, {"text": "2013"}]))).unwrap();
+        assert_eq!(linked.artists, [("One", "UC1"), ("Two", "UC2")].map(|(n, id)| Link { name: n.into(), id: Some(id.into()) }));
+        assert_eq!(linked.album.unwrap().name, "Record");
+        let plain = panel_track(&song(json!([{"text": "One & Two"}, {"text": " • "}, {"text": "2013"}]))).unwrap();
+        assert_eq!(plain.artists, [Link { name: "One & Two".into(), id: None }]);
+    }
+
+    #[test]
     fn a_profile_its_link_its_banner_and_its_mix() {
         let shelf = |title: Value, items: Value| json!({"musicCarouselShelfRenderer": {"header": {"musicCarouselShelfBasicHeaderRenderer": {"title": {"runs": [title]}}}, "contents": items}});
         let to = |id: &str, params: &str, kind: &str| {
@@ -809,13 +854,40 @@ mod tests {
         assert_eq!(p.sections[0].profile, Some(Target { id: "UCme".into(), params: "ggM".into() }));
         assert_eq!(p.sections[1].profile, None, "an artist is not the listener");
         assert_eq!(p.sections[1].entries[0].key(), "playlist:VLRDme");
-        assert_eq!(p.mixes, [Target { id: "VLRDme".into(), params: "own".into() }]);
+        assert_eq!(p.mixes, [Mix { id: "VLRDme".into(), params: "own".into(), ..Default::default() }]);
 
         let thumb = |url: &str| json!({"musicThumbnailRenderer": {"thumbnail": {"thumbnails": [{"url": url, "width": 100}]}}});
         let play = json!({"musicPlayButtonRenderer": {"accessibilityPlayData": {"accessibilityData": {"label": "Play personal mix"}}, "playNavigationEndpoint": {"watchPlaylistEndpoint": {"playlistId": "RDme"}}}});
         let raw = json!({"header": {"musicVisualHeaderRenderer": {"title": {"runs": [{"text": "Me"}]}, "thumbnail": thumb("https://wide"), "foregroundThumbnail": thumb("https://face"), "buttons": [play]}}});
         let h = header(&raw).unwrap();
         assert_eq!((h.title.as_str(), h.banner.as_str(), h.art.as_str(), h.mix.as_deref()), ("Me", "https://wide", "https://face", Some("playlist:VLRDme")));
+    }
+
+    #[test]
+    fn a_song_on_a_cover_stays_one_when_its_mix_comes_with_it() {
+        let cover = |title: &str, list: &str| {
+            let watch = json!({"videoId": "v1", "playlistId": list, "params": "own"});
+            json!({"musicTwoRowItemRenderer": {"title": {"runs": [{"text": title}]}, "navigationEndpoint": {"watchEndpoint": watch}}})
+        };
+        let p = page(&json!({"musicCarouselShelfRenderer": {"contents": [cover("Warrior", "RDAMVMv1"), cover("Station", "RDstation")]}}));
+        assert_eq!(p.sections[0].entries.iter().map(Entry::key).collect::<Vec<_>>(), ["song:v1", "playlist:VLRDstation"]);
+        assert_eq!(p.mixes, [Mix { id: "VLRDstation".into(), video: "v1".into(), params: "own".into() }], "a station keeps the song it starts with");
+    }
+
+    #[test]
+    fn a_cover_has_one_address_wherever_it_is_listed() {
+        let of = |url: &str| picture(&json!({"thumbnails": [{"url": url, "width": 120}]}));
+        assert_eq!(of("https://x/a=w120-h120-l90-rj"), "https://x/a=w544-h544-l90-rj");
+        assert_eq!(of("//x/a=w60-h60"), "https://x/a=w544-h544");
+        for same in [
+            "https://x/a=w544-h544-l90-rj",
+            "https://x/a=w1200-h1200-l90-rj",
+            "https://x/a=w400-h225-p-l90-rj",
+            "https://x/a=s88-c",
+            "https://i.ytimg.com/vi/a/hqdefault.jpg?sqp=1",
+        ] {
+            assert_eq!(of(same), same);
+        }
     }
 
     #[test]

@@ -2,6 +2,7 @@
 use crate::covers::addresses;
 use crate::instance::OPEN;
 use crate::link::is_id;
+use crate::words::tr;
 use engine::client::Client;
 use image::imageops::FilterType;
 use std::collections::HashSet;
@@ -74,7 +75,7 @@ fn link(s: &Shortcut, exe: &Path, icon: Option<&Path>) -> Result<IShellLinkW> {
         let link: IShellLinkW = CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER)?;
         link.SetPath(&HSTRING::from(exe))?;
         link.SetArguments(&HSTRING::from(format!("{OPEN}{}", s.id)))?;
-        link.SetDescription(&HSTRING::from(format!("Open {title}")))?;
+        link.SetDescription(&HSTRING::from(crate::words::say("Open {name}", &[("name", &title)])))?;
         link.SetIconLocation(&HSTRING::from(icon.unwrap_or(exe)), 0)?;
         let values: IPropertyStore = link.cast()?;
         values.SetValue(&PKEY_Title, &PROPVARIANT::from(title.as_str()))?;
@@ -108,7 +109,7 @@ fn write(app: &str, exe: &Path, groups: [Vec<Shortcut>; 2], icon: impl Fn(&str) 
         let mut room = 0;
         let gone: IObjectArray = list.BeginList(&mut room)?;
         let groups = pick(groups, &removed(&gone), room as usize);
-        for (name, group) in ["Pinned playlists", "Recent playlists"].iter().zip(&groups) {
+        for (name, group) in [tr("Pinned playlists"), tr("Recent playlists")].iter().zip(&groups) {
             if group.is_empty() {
                 continue;
             }
@@ -124,7 +125,9 @@ fn write(app: &str, exe: &Path, groups: [Vec<Shortcut>; 2], icon: impl Fn(&str) 
 }
 
 /// Writes the list on a thread of its own: pinned playlists, then recent ones. Says why if Windows refuses.
-pub fn show(app: &'static str, groups: [Vec<Shortcut>; 2], client: &Client, folder: &Path) -> std::result::Result<(), String> {
+pub fn show(app: &'static str, language: &str, groups: [Vec<Shortcut>; 2], client: &Client, folder: &Path) -> std::result::Result<(), String> {
+    // This thread has to be told what the window speaks.
+    crate::words::speak(language);
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     with_com(|| write(app, &exe, groups, |art| icon(client, folder, art))).map(drop).map_err(|e| e.to_string())
 }

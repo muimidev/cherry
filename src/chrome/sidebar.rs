@@ -8,6 +8,7 @@ use crate::shell::{BAR_H, Drag};
 use crate::state::Page;
 use crate::theme::{BLACK, fade, t};
 use crate::ui::*;
+use crate::words::{many, tr};
 use gpui::prelude::*;
 use gpui::*;
 use std::{cell::Cell, rc::Rc};
@@ -40,7 +41,7 @@ impl Sakura {
                     .child(div().truncate().line_height(u(15.)).child(item.title.clone()))
                     .child(div().mt(u(2.)).truncate().text_size(u(11.)).line_height(u(13.75)).text_color(th.z(500)).child(item.subtitle.clone())),
             )
-            .when(pinned, |d| d.child(phf("push-pin", 11.).text_color(th.accent2()).id("pin-mark").tooltip(tip("Pinned"))))
+            .when(pinned, |d| d.child(phf("push-pin", 11.).text_color(th.accent2()).id("pin-mark").tooltip(tip(tr("Pinned")))))
     }
 
     fn side_row(&self, item: &Item, pinned: bool, nested: bool, compact: bool, cx: &Cx) -> AnyElement {
@@ -141,7 +142,7 @@ impl Sakura {
             .text_size(u(12.))
             .child(self.folder_art(folder, 32., 6., 16.))
             .child(col().flex_1().min_w_0().child(div().truncate().font_weight(FontWeight::MEDIUM).child(folder.name.clone())).child(
-                div().mt(u(2.)).text_size(u(10.)).text_color(th.z(600)).child(if target { "Drop to add".into() } else { format!("{} playlists", self.listed_in(folder).len()) }),
+                div().mt(u(2.)).text_size(u(10.)).text_color(th.z(600)).child(if target { tr("Drop to add").into() } else { many("{n} playlists", self.listed_in(folder).len()) }),
             ))
             .child(ph(if closed { "caret-right" } else { "caret-down" }, 16.).text_color(th.z(500)))
     }
@@ -165,7 +166,7 @@ impl Sakura {
                 }
             }))
             .on_mouse_down(MouseButton::Right, menu_for(cx, format!("folder:{}", folder.id)));
-        let head = if compact { Self::side_tipped(head, &folder.name, &format!("{} playlists", self.listed_in(folder).len()), cx) } else { head };
+        let head = if compact { Self::side_tipped(head, &folder.name, &many("{n} playlists", self.listed_in(folder).len()), cx) } else { head };
         // The header is what you grab; the whole folder is what slides.
         let row_id = RowId::Folder(folder.id.clone());
         let head = self.movable_head(&row_id, "sidebar", head, cx);
@@ -187,7 +188,7 @@ impl Sakura {
                 .when(!rows.is_empty(), |d| d.child(self.slide_open(fold, rest, col().gap(u(8.)).children(rows))))
         } else {
             col().relative().when(rest > 0., |d| d.border_t_1().border_b_1().border_color(th.accent.a(0.3 * rest)).bg(th.accent.a(0.12 * rest))).child(head).when(rest > 0., |d| {
-                let note = || div().ml(u(48.)).mr(u(8.)).py(u(4.)).text_size(u(11.)).text_color(th.z(600)).child("Empty — drag a playlist here.");
+                let note = || div().ml(u(48.)).mr(u(8.)).py(u(4.)).text_size(u(11.)).text_color(th.z(600)).child(tr("Empty — drag a playlist here."));
                 d.child(self.slide_open(fold, rest, col().w_full().children(rows).when(empty, |d| d.child(note()))))
             })
         };
@@ -209,7 +210,7 @@ impl Sakura {
                 .cursor_pointer()
                 .glow(|s| s.bg(th.white(0.1)).text_color(white))
                 .child(phx(icon, 20., on));
-            return Self::side_tipped(button, if id == "new" { "New playlist or folder" } else { label }, "", cx);
+            return Self::side_tipped(button, if id == "new" { tr("New playlist or folder") } else { label }, "", cx);
         }
         row()
             .id(id)
@@ -240,8 +241,8 @@ impl Sakura {
             None => Some(self.side_row(&self.playlist_item(id)?, false, false, compact, cx)),
         });
         let rows: Vec<_> = pins.chain(rows).collect();
-        let new = self.side_tool("new", "New", "plus", false, compact, cx).on_click(act(cx, |s, _, _| s.toggle_popup(Popup::New)));
-        let lib = self.side_tool("library", "Library", "squares-four", library, compact, cx).on_click(act(cx, |s, _, _| s.go(Page::Library)));
+        let new = self.side_tool("new", tr("New"), "plus", false, compact, cx).on_click(act(cx, |s, _, _| s.toggle_popup(Popup::New)));
+        let lib = self.side_tool("library", tr("Library"), "squares-four", library, compact, cx).on_click(act(cx, |s, _, _| s.go(Page::Library)));
         let tools = col()
             .flex_none()
             .when(compact, |d| d.items_center().p(u(8.)).gap(u(8.)))

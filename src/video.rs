@@ -7,6 +7,7 @@ use crate::motion::*;
 use crate::state::*;
 use crate::theme::{BLACK, WHITE, fade, t};
 use crate::ui::*;
+use crate::words::tr;
 use engine::video::{Frame, SUPPORTED, Screen};
 use gpui::prelude::*;
 use gpui::*;
@@ -126,7 +127,7 @@ impl Sakura {
             self.video = false;
             self.drop_frame();
             self.record("media", why);
-            return self.notice("This music video could not be played.");
+            return self.notice(tr("This music video could not be played."));
         }
         self.video = wanted.is_some();
         let Some(id) = wanted else {
@@ -184,7 +185,7 @@ impl Sakura {
     /// Turns videos on or off. Off keeps playing the song.
     pub fn toggle_video(&mut self) {
         if !SUPPORTED {
-            return self.notice("Music videos only work on Windows for now.");
+            return self.notice(tr("Music videos don’t work on macOS yet."));
         }
         self.settings.video ^= true;
         self.panel = Panel::Art;
@@ -305,7 +306,7 @@ impl Sakura {
         let since = self.show.untimed.filter(|n| Some(n.0) == self.queue.now()).map(|n| n.1.elapsed().as_secs_f32()).filter(|s| *s < 1.3);
         if let Some(since) = since {
             again();
-            let note = div().text_center().text_size(u(12.)).line_height(u(18.)).child(Sung::new("No lyrics timed to this video.", WHITE.a(0.85)).edged());
+            let note = div().text_center().text_size(u(12.)).line_height(u(18.)).child(Sung::new(tr("No lyrics timed to this video."), WHITE.a(0.85)).edged());
             return Some(place.opacity(1. - sine(((since - 1.) / 0.3).clamp(0., 1.))).child(note).into_any_element());
         }
         let lines = self.lyrics()?;
@@ -396,11 +397,11 @@ impl Sakura {
 
         let picker = self.video.then(|| {
             let best = status.heights.iter().copied().max().unwrap_or(0);
-            let mut choices = vec![(u32::MAX, with("Highest", best)), (0, with("Auto", if quality == 0 { status.height } else { 0 }))];
+            let mut choices = vec![(u32::MAX, with(tr("Highest"), best)), (0, with(tr("Auto"), if quality == 0 { status.height } else { 0 }))];
             choices.extend(status.heights.iter().map(|h| (*h, format!("{h}p"))));
             if choices.iter().all(|c| c.0 != quality) {
                 // The choice stays, though this video doesn't have it.
-                choices.push((quality, if status.height > 0 { format!("{}p", status.height) } else { "Loading…".into() }));
+                choices.push((quality, if status.height > 0 { format!("{}p", status.height) } else { tr("Loading…").into() }));
             }
             let label = choices.iter().find(|c| c.0 == quality).map(|c| c.1.clone()).unwrap_or_default();
             let menu = (self.popup == Some(QUALITY)).then(|| {
@@ -444,17 +445,17 @@ impl Sakura {
                 .whitespace_nowrap()
                 .cursor_pointer()
                 .glow(|s| s.bg(th.glass_hover()))
-                .tooltip(tip("Video quality"))
+                .tooltip(tip(tr("Video quality")))
                 .child(label)
                 .child(ph("caret-down", 12.).text_color(th.z(400)))
                 .on_click(act(cx, |s, _, _| s.toggle_popup(QUALITY)));
             div().relative().flex_none().child(button).children(menu)
         });
         let hint = match (on, self.video) {
-            (false, _) => "Watch music video".to_owned(),
-            (true, true) => with("Switch to audio", status.height),
-            (true, false) if waiting => "Looking for the music video…".into(),
-            (true, false) => "Video enabled · unavailable for this track".into(),
+            (false, _) => tr("Watch music video").to_owned(),
+            (true, true) => with(tr("Switch to audio"), status.height),
+            (true, false) if waiting => tr("Looking for the music video…").into(),
+            (true, false) => tr("Video enabled · unavailable for this track").into(),
         };
         let none = on && !self.video && !waiting && self.queue.track().is_some();
         row()
@@ -462,7 +463,7 @@ impl Sakura {
             .gap(u(8.))
             .occlude()
             .children(picker)
-            .when(none, |d| d.child(row().h(u(32.)).px(u(12.)).rounded_full().bg(th.glass()).text_size(u(12.)).text_color(th.z(400)).whitespace_nowrap().child("No video")))
+            .when(none, |d| d.child(row().h(u(32.)).px(u(12.)).rounded_full().bg(th.glass()).text_size(u(12.)).text_color(th.z(400)).whitespace_nowrap().child(tr("No video"))))
             .child(
                 nav_button("video", 32., phx("video", 16., on))
                     .bg(th.glass())

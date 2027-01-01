@@ -5,6 +5,7 @@ use crate::release;
 use crate::theme::t;
 use crate::ui::*;
 use crate::views::{DISCLAIMER, city_wash, logo, muimi_mark};
+use crate::words::tr;
 use gpui::prelude::*;
 use gpui::*;
 use std::time::Duration;
@@ -52,8 +53,8 @@ impl Sakura {
         let reading = self.live.as_ref().is_some_and(|l| l.sign_in.is_none());
         let body = match step {
             Gate::Disclaimer => col()
-                .child(title("Disclaimer"))
-                .child(text(DISCLAIMER))
+                .child(title(tr("Disclaimer")))
+                .child(text(tr(DISCLAIMER)))
                 .child(
                     row()
                         .id("gate-accept")
@@ -69,23 +70,25 @@ impl Sakura {
                                 d.border_color(th.white(0.35))
                             }
                         }))
-                        .child("I have read and accept this")
+                        .child(tr("I have read and accept this"))
                         .on_click(act(cx, |s, _, _| s.gate_accepted ^= true)),
                 )
-                .child(row().mt(u(24.)).justify_end().child(next("gate-next", "Next").when(!accepted, |d| d.opacity(0.45).cursor_default()).on_click(act(cx, |s, _, _| {
+                .child(row().mt(u(24.)).justify_end().child(next("gate-next", tr("Next")).when(!accepted, |d| d.opacity(0.45).cursor_default()).on_click(act(cx, |s, _, _| {
                     if s.gate_accepted {
                         s.gate = Some(Gate::SignIn);
                     }
                 })))),
             Gate::SignIn => col()
-                .child(title("Sign in with YouTube"))
-                .child(text("Cherry will open YouTube Music’s sign-in in a separate window, sign in there and we’ll continue here."))
+                .child(title(tr("Sign in with YouTube")))
+                .child(text(tr("Cherry will open YouTube Music’s sign-in in a separate window, sign in there and we’ll continue here.")))
                 .child(
                     row()
                         .mt(u(24.))
                         .justify_between()
-                        .child(pill_button("gate-back", "Back", Some("arrow-left"), Tone::Plain).h(u(40.)).px(u(16.)).on_click(act(cx, |s, _, _| s.gate = Some(Gate::Disclaimer))))
-                        .child(next("gate-sign-in", "Sign in").on_click(act(cx, |s, _, cx| {
+                        .child(
+                            pill_button("gate-back", tr("Back"), Some("arrow-left"), Tone::Plain).h(u(40.)).px(u(16.)).on_click(act(cx, |s, _, _| s.gate = Some(Gate::Disclaimer))),
+                        )
+                        .child(next("gate-sign-in", tr("Sign in")).on_click(act(cx, |s, _, cx| {
                             if s.live.is_some() {
                                 return s.start_sign_in(cx);
                             }
@@ -94,7 +97,7 @@ impl Sakura {
                         }))),
                 )
                 .when(self.electron.is_some(), |d| {
-                    let label = if self.bringing { "Importing…" } else { "Import" };
+                    let label = if self.bringing { tr("Importing…") } else { tr("Import") };
                     d.child(
                         row()
                             .mt(u(24.))
@@ -103,21 +106,21 @@ impl Sakura {
                             .justify_between()
                             .border_t_1()
                             .border_color(th.white(0.06))
-                            .child(div().min_w_0().text_size(u(12.)).line_height(relative(1.5)).text_color(th.z(400)).child("Import data from Cherry 2.x (Electron)"))
+                            .child(div().min_w_0().text_size(u(12.)).line_height(relative(1.5)).text_color(th.z(400)).child(tr("Import data from Cherry 2.x (Electron)")))
                             .child(pill_button("gate-import", label, Some("download-simple"), Tone::Plain).on_click(act(cx, |s, _, cx| s.bring_over(cx)))),
                     )
                 }),
             Gate::Waiting => col()
-                .child(title("Signing in"))
-                .child(text(if reading { "You’re signed in. Finding your channels and playlists." } else { "Finish signing in, in the window that just opened." }))
+                .child(title(tr("Signing in")))
+                .child(text(if reading { tr("You’re signed in. Finding your channels and playlists.") } else { tr("Finish signing in, in the window that just opened.") }))
                 .child(col().mt(u(24.)).py(u(8.)).items_center().gap(u(16.)).child(spinner(64., t().white(1.))).child(
                     div().text_size(u(13.)).font_weight(FontWeight::MEDIUM).text_color(th.white(1.)).child(if reading {
-                        "Loading your account…"
+                        tr("Loading your account…")
                     } else {
-                        "Waiting for sign-in…"
+                        tr("Waiting for sign-in…")
                     }),
                 ))
-                .child(row().mt(u(24.)).justify_end().child(big("gate-cancel", "Cancel", Tone::Plain).on_click(act(cx, |s, _, _| s.cancel_sign_in())))),
+                .child(row().mt(u(24.)).justify_end().child(big("gate-cancel", tr("Cancel"), Tone::Plain).on_click(act(cx, |s, _, _| s.cancel_sign_in())))),
             Gate::Account => {
                 let rows = self.lib.channels.iter().enumerate().map(|(i, c)| {
                     let on = i == self.channel;
@@ -141,16 +144,16 @@ impl Sakura {
                         .on_click(act(cx, move |s, _, _| s.channel = i))
                 });
                 col()
-                    .child(title("Brand account"))
-                    .child(text("Select the account that has all your music.").text_color(th.z(500)))
+                    .child(title(tr("Brand account")))
+                    .child(text(tr("Select the account that has all your music.")).text_color(th.z(500)))
                     .child(col().mt(u(20.)).gap(u(4.)).children(rows))
-                    .child(row().mt(u(24.)).justify_end().child(next("gate-account-next", "Next").on_click(act(cx, |s, _, cx| {
+                    .child(row().mt(u(24.)).justify_end().child(next("gate-account-next", tr("Next")).on_click(act(cx, |s, _, cx| {
                         s.choose_channel(s.channel, cx);
                         s.gate = Some(Gate::Done);
                         Self::gate_later(Gate::Done, None, 1600, cx);
                     }))))
             }
-            Gate::Done => col().child(title("Done.")).child(text("Welcome to Cherry :3")),
+            Gate::Done => col().child(title(tr("Done."))).child(text(tr("Welcome to Cherry :3"))),
         };
         let card = glass(col(), 16.)
             .w(u(448.))

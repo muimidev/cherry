@@ -33,7 +33,7 @@ impl gpui::EventEmitter<WantsMenu> for TextInput {}
 pub struct TextInput {
     focus_handle: FocusHandle,
     pub content: SharedString,
-    placeholder: SharedString,
+    placeholder: &'static str,
     secret: bool,
     selected_range: Range<usize>,
     selection_reversed: bool,
@@ -44,11 +44,11 @@ pub struct TextInput {
 }
 
 impl TextInput {
-    pub fn new(placeholder: impl Into<SharedString>, cx: &mut Context<Self>) -> Self {
+    pub fn new(placeholder: &'static str, cx: &mut Context<Self>) -> Self {
         Self {
             focus_handle: cx.focus_handle(),
             content: "".into(),
-            placeholder: placeholder.into(),
+            placeholder,
             secret: false,
             selected_range: 0..0,
             selection_reversed: false,
@@ -465,7 +465,7 @@ impl Element for TextElement {
         let cursor = input.cursor_offset();
         let style = window.text_style();
 
-        let (display_text, text_color) = if content.is_empty() { (input.placeholder.clone(), crate::theme::t().z(500)) } else { (content, style.color) };
+        let (display_text, text_color) = if content.is_empty() { (crate::words::tr(input.placeholder).into(), crate::theme::t().z(500)) } else { (content, style.color) };
 
         let run = TextRun { len: display_text.len(), font: style.font(), color: text_color, background_color: None, underline: None, strikethrough: None };
         let runs = if let Some(marked_range) = input.marked_range.as_ref() {

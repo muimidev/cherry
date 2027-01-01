@@ -1,14 +1,18 @@
 # Cherry 3: notes for Claude
 
-Cherry 2 (the Electron app, usually checked out at `../cherry`) rebuilt in native Rust with GPUI. It was called Sakura until
+Cherry 2 (the Electron app, at the tag `v2.5.0`) rebuilt in native Rust with GPUI. It was called Sakura until
 3.0.0: the repository, the view `Sakura`, the `SAKURA_…` variables for testing and the font "Sakura Hangul" still are.
 Everything a user or the system sees says Cherry (`dev.muimi.cherry`) and muimi (muimi.dev). On GitHub the account is `muimidev`; on X it is
-still `inanetools`. Cherry 3 is released in `muimidev/cherry`, where Cherry 2 is the branch `electron`.
+still `inanetools`. Cherry 3 is released in `muimidev/cherry`, where Cherry 2 is the tag `v2.5.0`.
 Read `docs/STATUS.md` first.
 
 - `crates/engine` has no interface code: YouTube Music client and parsers (`client`, `parse`), the
   player-script solver (`player_js`), stream lookup (`streams`), audio (`audio`, `resample`) and
   saved files (`store`). `cargo run -p engine --example live -- search TEXT` talks to the real service.
+- Only pages that are just read may be asked for in the user's language (`Client::page`); the parsers need English. Names shown may be
+  translations, so anything sent elsewhere takes `Library::original_names`.
+- Texts on screen go through `tr`, `say` or `many` (`src/words.rs`), with the English in the source as the key. Changing an English text means
+  changing its key in every `assets/lang/*.json`; a new text needs all three. Tests find what is missing or no longer said. Error messages stay in English.
 - `src/live.rs` joins the two. The interface only reads and changes `Sakura`'s state; `settle` sees
   what that calls for and starts it. `mock.rs` is the library both the live app and the made-up data fill.
 - `src/os.rs` is everything around the window: media panel, tray, taskbar buttons (`taskbar.rs`), Discord,
@@ -44,7 +48,7 @@ Read `docs/STATUS.md` first.
 - `u(n)` is Cherry's CSS pixel as rems, so the app zoom scales everything. Copy sizes from Cherry's
   classes rather than judging by eye.
 - Icons come from `src/glyphs.rs`. After using a new icon name run
-  `python tools/make_fonts.py ../cherry`, or debug builds panic.
+  `python tools/make_fonts.py <a checkout of v2.5.0>`, or debug builds panic.
 - `python tools/bench.py` measures what a frame costs in heavy states (release build), and `pages` what opening one costs. Release builds leave out the
   made-up library's pictures: add `--features made-up` to measure one or take its picture.
 - GPUI rounds every length to the screen's pixels, so rows left out of a long list are measured with `drawn`, not `u`.

@@ -5,6 +5,7 @@ use crate::shell::BAR_H;
 use crate::state::{Panel, button};
 use crate::theme::{Shift, fade, shifted, t, with};
 use crate::ui::*;
+use crate::words::tr;
 use gpui::prelude::*;
 use gpui::*;
 
@@ -33,27 +34,28 @@ impl Sakura {
             .into_any_element()
     }
 
+    /// Whether the expanded player's controls fit in one row, and how high its bars are at the top and bottom.
+    fn big_bars(&self) -> (bool, f32, f32) {
+        let one_row = self.lay.w >= 760. + 32.;
+        (one_row, if self.lay.w < 640. { 88. } else { BAR_H }, if one_row { 60. } else { 60. + 12. + 44. })
+    }
+    /// The side of the expanded player's cover: what's left for it between the bars.
+    pub fn big_cover(&self) -> f32 {
+        let (_, top, bar_h) = self.big_bars();
+        let room = self.lay.h - top - 12. - 32. - bar_h - 16.;
+        (self.lay.w - 48.).min(room - 32.).clamp(80., 352.)
+    }
+
     fn big_player_inner(&self, up: f32, window: &Window, cx: &Cx) -> AnyElement {
         let (th, l) = (t(), self.lay);
         let track = self.queue.track().and_then(|id| self.lib.track(id));
         let art_id = track.map_or_else(String::new, |t| t.art.clone());
         // Beside the queue or lyrics there is art, but not over a video.
         let wide = l.w >= 960. && !self.video;
-        let one_row = l.w >= 760. + 32.;
-        let top = if l.w < 640. { 88. } else { BAR_H };
-        let bar_h = if one_row { 60. } else { 60. + 12. + 44. };
-        // What's left for the panel between the bars, for sizing the square art.
-        let room = l.h - top - 12. - 32. - bar_h - 16.;
+        let (one_row, top, bar_h) = self.big_bars();
 
-        let front = self.crossfade("cover", &art_id, |id| !crate::covers::is_web(id) || crate::covers::get(id, 352.).is_some());
-        let back = self.crossfade("backdrop", &art_id, |id| !crate::covers::is_web(id) || crate::covers::blurred(id).is_some());
-        let cover = |limit: f32| {
-            let side = limit.min(room - 32.).clamp(80., 352.);
-            div().flex_none().rounded(u(16.)).shadow(drop_shadow(20., 60., 0.35)).relative().child(art(&front.1, side, 16.)).when(!front.0.is_empty(), |d| {
-                // The last cover on top, on its way out, so the frame never shows through.
-                d.child(div().absolute().inset_0().opacity(1. - front.2).child(art(&front.0, side, 16.)))
-            })
-        };
+        let back = self.backdrop(&art_id);
+        let cover = || self.cover("cover", &art_id, self.big_cover(), 16.).rounded(u(16.)).shadow(drop_shadow(20., 60., 0.35));
         let beside = |panel: AnyElement| {
             row()
                 .flex_1()
@@ -61,17 +63,17 @@ impl Sakura {
                 .w_full()
                 .items_stretch()
                 .gap(u(24.))
-                .child(centre().flex_none().w(u(400.)).child(cover(352.)))
+                .child(centre().flex_none().w(u(400.)).child(cover()))
                 .child(col().flex_1().min_w_0().min_h_0().child(panel))
         };
         let dim = tween("panel-dim", f32::from(u8::from(self.panel != Panel::Art && !wide && !self.video)), 240., glide);
         let body = match self.panel {
             Panel::Art if self.video => div().relative().flex_1().w_full().children(self.video_captions(bar_h + 16.)),
-            Panel::Art => centre().flex_1().child(cover(l.w - 48.)),
+            Panel::Art => centre().flex_1().child(cover()),
             Panel::Queue if wide => beside(self.big_queue(cx).into_any_element()),
             Panel::Queue => col().flex_1().min_h_0().w_full().child(self.big_queue(cx)),
-            Panel::Lyrics if wide => beside(self.lyrics_view("big-lyrics", false, window, cx)),
-            Panel::Lyrics => col().flex_1().min_h_0().w_full().child(self.lyrics_view("big-lyrics", false, window, cx)),
+            Panel::Lyrics if wide => beside(self.lyrics_view("big-lyrics", false, true, window, cx)),
+            Panel::Lyrics => col().flex_1().min_h_0().w_full().child(self.lyrics_view("big-lyrics", false, false, window, cx)),
         };
         let max_w = match self.panel {
             Panel::Art if self.video => l.w,
@@ -141,19 +143,19 @@ impl Sakura {
         let captions = self.settings.video_lyrics;
         let lyrics = self.video.then(|| {
             player_button("video-lyrics", phx("microphone-stage", 20., captions), if captions { th.accent2() } else { th.z(400) }, true)
-                .tooltip(tip(if captions { "Hide lyrics" } else { "Show lyrics" }))
+                .tooltip(tip(if captions { tr("Hide lyrics") } else { tr("Show lyrics") }))
                 .on_click(act(cx, |s, _, _| s.settings.video_lyrics ^= true))
         });
         let extras = row()
             .flex_none()
             .gap(u(4.))
-            .mr(u(-8.))
+            .mr(u(-4.))
             .when(self.settings.buttons[button::SLEEP], |d| d.child(self.sleep_button(true, cx)))
             .children(lyrics)
             .child(self.volume_control(cx))
             .child(
                 player_button("fullscreen", ph(if full { "corners-in" } else { "corners-out" }, 20.), th.z(200), true)
-                    .tooltip(tip(if full { "Exit fullscreen (Esc)" } else { "Fullscreen" }))
+                    .tooltip(tip(if full { tr("Exit fullscreen (Esc)") } else { tr("Fullscreen") }))
                     .on_click(act(cx, |_, w, _| w.toggle_fullscreen())),
             );
         let transport = self.transport(true, cx);

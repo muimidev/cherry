@@ -5,6 +5,7 @@ use crate::mock::{self, Folder, Library};
 use crate::os::SHORTEST;
 use crate::state::*;
 use crate::theme::Rgb;
+use crate::words::tr;
 use engine::client::Account;
 use engine::electron::{self, Old};
 use engine::json::Look;
@@ -214,10 +215,10 @@ impl Sakura {
         match old.account {
             Some(account) if !self.signed_in() => self.try_account(account, cx),
             _ if self.signed_in() => {
-                self.notice("Your settings, pins and folders are here.");
+                self.notice(tr("Your settings, pins and folders are here."));
                 self.load_library(cx);
             }
-            _ => self.notice("Your settings, pins and folders are here. Sign in to go on."),
+            _ => self.notice(tr("Your settings, pins and folders are here. Sign in to go on.")),
         }
         // Even if the app closes before anyone has signed in.
         self.save_state(cx);
@@ -241,7 +242,7 @@ impl Sakura {
                 _ => {
                     this.use_account(Account::default());
                     this.gate = Some(Gate::SignIn);
-                    this.notice("Your settings, pins and folders are here, but the old sign-in could not be used. Sign in again.");
+                    this.notice(tr("Your settings, pins and folders are here, but the old sign-in could not be used. Sign in again."));
                 }
             },
         );

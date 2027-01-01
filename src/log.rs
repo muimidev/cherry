@@ -3,6 +3,7 @@ use crate::app::*;
 use crate::motion::*;
 use crate::theme::t;
 use crate::ui::*;
+use crate::words::{many, tr};
 use gpui::prelude::*;
 use gpui::*;
 use std::collections::VecDeque;
@@ -54,9 +55,9 @@ fn stamp(at: SystemTime) -> String {
 }
 fn ago(at: SystemTime) -> String {
     match at.elapsed().map_or(0, |d| d.as_secs()) {
-        s @ 0..60 => format!("{s} s ago"),
-        s @ 60..3600 => format!("{} min ago", s / 60),
-        s => format!("{} h ago", s / 3600),
+        s @ 0..60 => many("{n} s ago", s as usize),
+        s @ 60..3600 => many("{n} min ago", s as usize / 60),
+        s => many("{n} h ago", s as usize / 3600),
     }
 }
 
@@ -124,9 +125,9 @@ impl Sakura {
     }
     pub fn log_dialog(&self, cx: &Cx) -> Div {
         let th = t();
-        let head = self.dialog_header("Error log", "Playback and loading problems since the start. Kept in memory only.", cx);
+        let head = self.dialog_header(tr("Error log"), tr("Playback and loading problems since the start. Kept in memory only."), cx);
         if self.log.entries.is_empty() {
-            return head.child(div().px(u(24.)).pb(u(24.)).text_size(u(12.)).text_color(th.z(500)).child("Nothing logged yet."));
+            return head.child(div().px(u(24.)).pb(u(24.)).text_size(u(12.)).text_color(th.z(500)).child(tr("Nothing logged yet.")));
         }
         let mut height = 0.;
         let mut rows = vec![];
@@ -150,10 +151,10 @@ impl Sakura {
             .justify_end()
             .gap(u(8.))
             .p(u(24.))
-            .child(pill_button("log-clear", "Clear", Some("trash"), Tone::Plain).on_click(act(cx, |s, _, _| s.log = Log::default())))
-            .child(pill_button("log-copy", "Copy", Some("copy"), Tone::Accent).on_click(act(cx, |s, _, cx| {
+            .child(pill_button("log-clear", tr("Clear"), Some("trash"), Tone::Plain).on_click(act(cx, |s, _, _| s.log = Log::default())))
+            .child(pill_button("log-copy", tr("Copy"), Some("copy"), Tone::Accent).on_click(act(cx, |s, _, cx| {
                 cx.write_to_clipboard(ClipboardItem::new_string(s.log.text()));
-                s.notice("Error log copied.");
+                s.notice(tr("Error log copied."));
             })));
         head.child(self.dialog_scroll("log-list", col().px(u(24.)).children(rows), height, 190., cx)).child(buttons)
     }

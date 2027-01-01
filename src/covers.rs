@@ -20,7 +20,8 @@ const BLUR: u32 = 0;
 const KEPT: usize = 32 << 20;
 /// Downloaded files kept on disk, in bytes.
 const KEPT_FILES: u64 = 64 << 20;
-const WORKERS: usize = 4;
+/// Measured: with 8, a cover takes half as long as with 4.
+const WORKERS: usize = 8;
 /// Pictures that may wait to be loaded. Scrolling far passes many that are never looked at.
 const QUEUED: usize = 300;
 /// Downloads after which the folder is looked over again.
@@ -253,6 +254,31 @@ fn decode(bytes: &[u8], px: u32, blur: bool) -> Option<(RenderImage, usize, Opti
     Some((RenderImage::new(smallvec::smallvec![image::Frame::new(pixels)]), size, colour))
 }
 
+/// What is in a picture, as far as its address tells: YouTube has a video's still, and every cover, under several.
+fn subject(url: &str) -> &str {
+    if let Some(at) = url.find("ytimg.com/vi/") {
+        return url[at + 13..].split('/').next().unwrap_or(url);
+    }
+    url.rsplit_once('=').filter(|(_, size)| size.starts_with(['w', 's'])).map_or(url, |(base, _)| base)
+}
+
+/// How long the picture before this one should stay in its place, in milliseconds: until this one is here in full, but
+/// not for long if a smaller copy can stand in, nor forever for one that may never come.
+pub fn patience(url: &str, px: f32) -> f32 {
+    if !is_web(url) || failed(url) {
+        return 0.;
+    }
+    let stand_in = get(url, px).is_some();
+    let here = COVERS.with_borrow(|c| matches!(c.slots.get(&(url.to_owned(), (px * c.scale).round().max(1.) as u32)), Some(Slot::Ready { .. })));
+    if here {
+        0.
+    } else if stand_in {
+        600.
+    } else {
+        3000.
+    }
+}
+
 /// The picture to draw at `px` layout pixels, or none while it is on its way.
 pub fn get(url: &str, px: f32) -> Option<Arc<RenderImage>> {
     if !is_web(url) {
@@ -266,7 +292,10 @@ pub fn get(url: &str, px: f32) -> Option<Arc<RenderImage>> {
             return Some(found);
         }
         // Until then the closest size there is, rather one too large than too small.
-        let others = c.slots.iter_mut().filter_map(|(k, s)| if let Slot::Ready { image, used, .. } = s { (k.0 == url && k.1 != BLUR).then_some((k.1, image, used)) } else { None });
+        let others = c
+            .slots
+            .iter_mut()
+            .filter_map(|(k, s)| if let Slot::Ready { image, used, .. } = s { (k.1 != BLUR && subject(&k.0) == subject(url)).then_some((k.1, image, used)) } else { None });
         others.min_by_key(|(size, ..)| (*size < want, size.abs_diff(want))).map(|(_, image, used)| {
             *used = Instant::now();
             image.clone()
@@ -434,6 +463,19 @@ mod tests {
         }
         let got = |px| get(url, px).unwrap().size(0).width.0;
         assert_eq!([got(40.), got(60.), got(300.), got(900.)], [40, 100, 400, 400]);
+        // The last picture stays until the next one is sharp, but not for as long as if there were nothing of it.
+        assert_eq!([patience(url, 100.), patience(url, 300.), patience("https://example.com/new.jpg", 300.), patience("", 300.)], [0., 600., 3000., 0.]);
+    }
+
+    /// The queue names another file of a video's still than a list does.
+    #[test]
+    fn another_address_of_a_picture_stands_in() {
+        let image = || RenderImage::new(smallvec::smallvec![image::Frame::new(image::RgbaImage::new(40, 40))]);
+        for url in ["https://i.ytimg.com/vi/one/hqdefault.jpg?sqp=1", "https://x/cover=w120-h120-l90-rj"] {
+            store(Loaded { key: (url.to_owned(), 40), picture: Some((image(), 4, None)) });
+        }
+        assert!(get("https://i.ytimg.com/vi/one/hq720.jpg?sqp=2", 300.).is_some() && get("https://x/cover=w544-h544-l90-rj", 300.).is_some());
+        assert!(get("https://i.ytimg.com/vi/two/hq720.jpg?sqp=2", 300.).is_none() && get("https://x/other=w544-h544-l90-rj", 300.).is_none());
         assert_eq!(bundled("brand/logo.png", 20., 20.).unwrap().size(0).width.0, 20);
     }
 }

@@ -332,7 +332,7 @@ impl Sakura {
         let queue_fits = w >= (side + s.queue_width + PAGE_MIN).max(820.);
         let queue = if queue_fits && !s.queue_hidden { s.queue_width } else { 0. };
         let (left, right) = if s.sidebar_right { (0., side) } else { (side, 0.) };
-        self.lay = Lay { w, h, narrow, side, queue, queue_fits, player_h: if w < 720. { 120. } else { 72. }, left, right };
+        self.lay = Lay { w, h, narrow, side, queue, queue_fits, player_h: if w < 720. { 114. } else { 66. }, left, right };
     }
 
     fn toast_view(&self) -> Option<AnyElement> {
@@ -364,7 +364,8 @@ impl Sakura {
         };
         let leave = if self.kept.popup.last() == Some(&Popup::Volume) { 260. } else { 110. };
         let search = self.search_open.then_some(());
-        let (popup, at_popup) = self.kept.popup.step(self.popup.as_ref(), |p| format!("popup-{p:?}"), enter, leave);
+        // The accounts are a page of the account menu, which is open already.
+        let (popup, at_popup) = self.kept.popup.step(self.popup.as_ref(), |p| if *p == Popup::Channels { "popup-Account".into() } else { format!("popup-{p:?}") }, enter, leave);
         let (menu, at_menu) = self.kept.menu.step(self.menu.as_ref(), |m| format!("menu-{:?}", m.at), 170., 100.);
         let (dialog, mut at_dialog) = self.kept.dialog.step(self.dialog.as_ref(), |d| format!("dialog-{d:?}"), 220., 140.);
         let (folder, at_folder) = self.kept.folder.step(self.folder_open.as_ref(), |f| format!("folder-{f}"), 220., 140.);
@@ -405,12 +406,21 @@ impl Sakura {
         div().w_full().flex_none().overflow_hidden().h(full * k).child(inner)
     }
     /// The last picture in a place, the one it has now, and how far the change has got.
-    pub fn crossfade(&self, place: &'static str, id: &str, ready: impl Fn(&str) -> bool) -> (String, String, f32) {
+    /// `patience` is how long the old one may stay for the new one, in milliseconds.
+    fn crossfade(&self, place: &'static str, id: &str, patience: impl Fn(&str) -> f32) -> (String, String, f32) {
         let mut all = self.pictures.borrow_mut();
-        let (last, now) = all.entry(place).or_insert_with(|| (String::new(), id.to_owned()));
-        // The old one stays until the new one is here, though not for a picture that never comes.
-        if now != id && (ready(id) || waited(SharedString::from(format!("{place}-wait-{id}")), 3000.)) {
-            *last = std::mem::replace(now, id.to_owned());
+        let frame = crate::motion::frame();
+        let (last, now, drawn) = all.entry(place).or_insert_with(|| (String::new(), id.to_owned(), frame));
+        // A place that was out of sight has nothing to fade from: the song may have changed since.
+        if *drawn + 1 < frame {
+            (*last, *now) = (String::new(), id.to_owned());
+        }
+        *drawn = frame;
+        if now != id {
+            let ms = patience(id);
+            if ms <= 0. || waited(SharedString::from(format!("{place}-wait-{ms}-{id}")), ms) {
+                *last = std::mem::replace(now, id.to_owned());
+            }
         }
         if last.is_empty() {
             return (String::new(), now.clone(), 1.);
@@ -420,6 +430,32 @@ impl Sakura {
             last.clear();
         }
         (last.clone(), now.clone(), k)
+    }
+    /// The playing song's cover, which fades into the next one's once that is here.
+    pub fn cover(&self, place: &'static str, id: &str, side: f32, radius: f32) -> Div {
+        let (last, now, k) = self.crossfade(place, id, |id| crate::covers::patience(id, side));
+        div().relative().flex_none().child(art(&now, side, radius)).when(!last.is_empty(), |d| {
+            // The last one on top, on its way out, so what is behind never shows through.
+            d.child(div().absolute().inset_0().opacity(1. - k).child(art(&last, side, radius)))
+        })
+    }
+    /// The same for the blur behind the expanded player.
+    pub fn backdrop(&self, id: &str) -> (String, String, f32) {
+        use crate::covers::{blurred, failed, is_web};
+        self.crossfade("backdrop", id, |id| if !is_web(id) || failed(id) || blurred(id).is_some() { 0. } else { 3000. })
+    }
+    /// Loads the covers of this song and the next before they are needed: the player may be opened, or the song end.
+    fn fetch_covers(&self) {
+        if self.live.is_none() {
+            return;
+        }
+        let next = self.queue.upcoming().first().map(|i| i.1.as_str());
+        for track in self.queue.track().into_iter().chain(next).filter_map(|id| self.lib.track(id)) {
+            for side in [36., self.big_cover()] {
+                crate::covers::get(&track.art, side);
+            }
+            crate::covers::blurred(&track.art);
+        }
     }
     /// The slow pulse of placeholders, from 1 to 0.45 and back in 1.8 seconds.
     pub fn breath(&self) -> f32 {
@@ -486,6 +522,7 @@ impl Sakura {
         self.measure_layout(window);
         crate::covers::begin_frame(window);
         self.update_theme(window);
+        self.fetch_covers();
         self.update_title(window);
         self.watch_pointer(window);
         // A line that is gone never says that the pointer left it.
@@ -633,7 +670,27 @@ impl Sakura {
 #[cfg(test)]
 mod tests {
     use super::{Drag, Sakura};
+    use crate::motion::begin_frame;
     use gpui::{Modifiers, MouseButton, Pixels, Point, TestAppContext, VisualTestContext, point, px, size};
+
+    #[gpui::test]
+    fn a_cover_gives_way_once_the_next_is_here(cx: &mut TestAppContext) {
+        let (app, cx) = cx.add_window_view(Sakura::new);
+        app.update(cx, |s, _| {
+            let shown = |id: &str, patience: f32| {
+                begin_frame();
+                let (last, now, _) = s.crossfade("test", id, |_| patience);
+                (last, now)
+            };
+            let of = |last: &str, now: &str| (last.to_owned(), now.to_owned());
+            assert_eq!(shown("a", 3000.), of("", "a"));
+            assert_eq!(shown("b", 3000.), of("", "a"), "the next one isn't here");
+            assert_eq!(shown("b", 0.), of("a", "b"));
+            // Out of sight for a while, as the expanded player is when it's down.
+            begin_frame();
+            assert_eq!(shown("c", 3000.), of("", "c"), "nobody saw the last one here");
+        });
+    }
 
     fn drag(cx: &mut VisualTestContext, from: Point<Pixels>, to: Point<Pixels>) {
         cx.simulate_mouse_down(from, MouseButton::Left, Modifiers::default());
@@ -876,6 +933,27 @@ mod tests {
         app.update(cx, |_, cx| cx.notify());
         cx.run_until_parked();
         app.read_with(cx, |s, _| assert!(!s.stage.popup.leaving));
+    }
+
+    /// It used to start over from nothing, which looked like a flash.
+    #[gpui::test]
+    fn the_account_menu_stays_while_its_page_turns(cx: &mut TestAppContext) {
+        use crate::app::Popup;
+        let (app, cx) = cx.add_window_view(Sakura::new);
+        cx.simulate_resize(size(px(1400.), px(900.)));
+        let show = |cx: &mut VisualTestContext, popup: Popup| {
+            app.update(cx, |s, cx| {
+                s.popup = Some(popup);
+                cx.notify();
+            });
+            cx.run_until_parked();
+            app.read_with(cx, |s, _| s.stage.popup.k)
+        };
+        show(cx, Popup::Account);
+        std::thread::sleep(std::time::Duration::from_millis(200));
+        for popup in [Popup::Account, Popup::Channels, Popup::Account] {
+            assert_eq!(show(cx, popup), 1., "{popup:?}");
+        }
     }
 
     /// Hovering lights something up over a few frames, and scrolled-away or left things go dark again.

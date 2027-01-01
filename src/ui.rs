@@ -104,19 +104,6 @@ pub fn art_fill(id: &str, px: f32, radius: f32) -> Img {
     if made_up { img(art_path(id, px)) } else { web(covers::get(id, px)) }.size_full().aspect_square().object_fit(ObjectFit::Cover).rounded(u(radius)).bg(t().art.solid())
 }
 
-/// `art` for cards: the picture grows a little inside its frame as `k` goes to 1.
-pub fn art_zoom(id: &str, px: f32, radius: f32, k: f32) -> AnyElement {
-    let Some(picture) = covers::get(id, px).filter(|_| k > 0.) else { return art(id, px, radius).into_any_element() };
-    let paint = move |b: Bounds<Pixels>, _: (), window: &mut Window, _: &mut App| {
-        let fit = ObjectFit::Cover.get_bounds(b, picture.size(0));
-        let grow = |n: Pixels| n * (0.02 * k);
-        let grown = Bounds { origin: point(fit.left() - grow(fit.size.width), fit.top() - grow(fit.size.height)), size: fit.size.map(|n| n + grow(n) * 2.) };
-        let corners = Corners::all(u(radius).to_pixels(window.rem_size()));
-        window.paint_image(b, grown, corners, picture.clone(), 0, false).ok();
-    };
-    div().flex_none().size(u(px)).rounded(u(radius)).bg(t().art.solid()).child(canvas(|_, _, _| {}, paint).size_full()).into_any_element()
-}
-
 /// Digits of one width, so that a running clock doesn't push its neighbours about.
 pub fn digits(d: Div) -> Div {
     static EVEN: LazyLock<FontFeatures> = LazyLock::new(|| FontFeatures(std::sync::Arc::new(vec![("tnum".into(), 1)])));
@@ -214,12 +201,26 @@ pub fn glass(d: Div, radius: f32) -> Div {
 /// A round title-bar style button.
 pub fn nav_button(id: impl Into<ElementId>, size: f32, icon: Div) -> Stateful<Div> {
     let th = t();
-    centre().id(id).flex_none().size(u(size)).rounded_full().bg(th.control()).text_color(th.z(200)).cursor_pointer().glow(|s| s.bg(th.control_hover())).child(icon)
+    let id = id.into();
+    let name = id.to_string();
+    centre()
+        .id(id)
+        .debug_selector(|| name)
+        .flex_none()
+        .size(u(size))
+        .rounded_full()
+        .bg(th.control())
+        .text_color(th.z(200))
+        .cursor_pointer()
+        .glow(|s| s.bg(th.control_hover()))
+        .child(icon)
 }
 /// A 36px player button: plain icon that brightens on hover.
 pub fn player_button(id: impl Into<ElementId>, icon: Div, color: Hsla, hover: bool) -> Stateful<Div> {
     let white = t().white(1.);
-    let b = centre().id(id).flex_none().size(u(36.)).rounded_full().text_color(color).cursor_pointer().child(icon);
+    let id = id.into();
+    let name = id.to_string();
+    let b = centre().id(id).debug_selector(|| name).flex_none().size(u(36.)).rounded_full().text_color(color).cursor_pointer().child(icon);
     if hover { b.glow(move |s| s.text_color(white)) } else { b }
 }
 

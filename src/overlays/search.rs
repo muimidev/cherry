@@ -4,6 +4,7 @@ use crate::mock::{Item, Library};
 use crate::motion::*;
 use crate::theme::{BLACK, t};
 use crate::ui::*;
+use crate::words::{say, tr};
 use gpui::prelude::*;
 use gpui::*;
 
@@ -118,7 +119,7 @@ impl Sakura {
                 let items = |keys: &[String]| keys.iter().filter_map(|k| self.lib.item(k)).collect::<Vec<_>>();
                 let shown = live.results.as_ref();
                 if shown.is_none_or(|r| r.query != query.trim() || r.filter != self.search_filter) {
-                    waiting = Some("Searching…".to_owned());
+                    waiting = Some(tr("Searching…").to_owned());
                 }
                 // Results of the last query stay until the new ones are here.
                 shown.map_or_else(Found::default, |r| {
@@ -149,7 +150,7 @@ impl Sakura {
         let mut body = col().px(u(16.)).pb(u(16.)).child(row().flex_wrap().gap(u(8.)).pt(u(16.)).pb(u(4.)).children(chips));
         let mut height = 50. + 18.;
         if !found.songs.is_empty() {
-            body = body.child(title("Songs")).child(self.track_list("search", &found.songs, "", false, None, cx));
+            body = body.child(title(tr("Songs"))).child(self.track_list("search", &found.songs, "", false, None, cx));
             height += TITLE + 4. + found.songs.len() as f32 * 53.5;
         }
         if !found.artists.is_empty() {
@@ -174,11 +175,11 @@ impl Sakura {
                     .on_click(act(cx, move |s, _, _| s.open_key(&key)))
                     .on_mouse_down(MouseButton::Right, menu_for(cx, a.key.clone()))
             });
-            body = body.child(title("Artists")).child(row().flex_wrap().gap(u(8.)).children(pills));
+            body = body.child(title(tr("Artists"))).child(row().flex_wrap().gap(u(8.)).children(pills));
             height += TITLE + (found.artists.len() as f32 / 4.).ceil() * 42.;
         }
         let cell = (width - 34. - 24.) / 4.;
-        for (name, items) in [("Albums", &found.albums), ("Playlists", &found.playlists)] {
+        for (name, items) in [(tr("Albums"), &found.albums), (tr("Playlists"), &found.playlists)] {
             if items.is_empty() {
                 continue;
             }
@@ -202,7 +203,8 @@ impl Sakura {
             height += TITLE + (items.len() as f32 / 4.).ceil() * (cell + 42.5 + 8.);
         }
         if height < 70. {
-            body = body.child(div().mt(u(16.)).text_size(u(12.)).text_color(th.z(500)).child(waiting.unwrap_or_else(|| format!("Nothing found for “{}”.", query.trim()))));
+            body = body
+                .child(div().mt(u(16.)).text_size(u(12.)).text_color(th.z(500)).child(waiting.unwrap_or_else(|| say("Nothing found for “{query}”.", &[("query", &query.trim())]))));
             height += 40.;
         }
         (body, height)

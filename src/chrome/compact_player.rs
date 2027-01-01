@@ -7,6 +7,7 @@ use crate::shell::Drag;
 use crate::state::{Page, Repeat, Sleep, button};
 use crate::theme::{Shift, WHITE, fade, shifted, t};
 use crate::ui::*;
+use crate::words::{say, tr};
 use gpui::prelude::*;
 use gpui::*;
 use std::rc::Rc;
@@ -19,13 +20,16 @@ impl Sakura {
         let icon = if slow { spinner(20., WHITE.solid()).into_any_element() } else { phf(if self.playing { "pause" } else { "play" }, 20.).into_any_element() };
         centre()
             .id(id)
+            .debug_selector(|| id.into())
             .flex_none()
             .size(u(size))
+            // Its circle fills its box, which the icons beside it don't: this evens out the gaps that are seen.
+            .mx(u(6.))
             .rounded_full()
             .bg(t().accent_button_gradient())
             .text_color(WHITE.solid())
             .cursor_pointer()
-            .tooltip(tip(if self.playing { "Pause" } else { "Play" }))
+            .tooltip(tip(if self.playing { tr("Pause") } else { tr("Play") }))
             .child(icon)
             .on_click(act(cx, |s, _, _| s.toggle_play()))
     }
@@ -35,20 +39,24 @@ impl Sakura {
         let (th, on) = (t(), &self.settings.buttons);
         let repeating = self.repeat != Repeat::Off;
         let repeat = match self.repeat {
-            Repeat::Off => ("repeat", "Repeat: off"),
-            Repeat::All => ("repeat", "Repeat: all"),
-            Repeat::One => ("repeat-once", "Repeat: one"),
+            Repeat::Off => ("repeat", tr("Repeat: off")),
+            Repeat::All => ("repeat", tr("Repeat: all")),
+            Repeat::One => ("repeat-once", tr("Repeat: one")),
         };
         row()
             .flex_none()
             .gap(u(4.))
+            // As far from the window's edge as from the title: an icon has room of its own around it.
+            .ml(u(-4.))
             .when(on[button::SHUFFLE], |d| {
                 let c = if self.shuffle { th.accent2() } else { th.z(400) };
-                d.child(player_button("shuffle", phx("shuffle", 20., self.shuffle), c, !self.shuffle).tooltip(tip("Shuffle")).on_click(act(cx, |s, _, _| s.toggle_shuffle())))
+                d.child(player_button("shuffle", phx("shuffle", 20., self.shuffle), c, !self.shuffle).tooltip(tip(tr("Shuffle"))).on_click(act(cx, |s, _, _| s.toggle_shuffle())))
             })
-            .when(on[button::PREV], |d| d.child(player_button("prev", phf("skip-back", 18.), th.z(200), true).tooltip(tip("Previous")).on_click(act(cx, |s, _, _| s.prev()))))
+            .when(on[button::PREV], |d| d.child(player_button("prev", phf("skip-back", 18.), th.z(200), true).tooltip(tip(tr("Previous"))).on_click(act(cx, |s, _, _| s.prev()))))
             .child(self.play_button("play", if big { 44. } else { 36. }, cx))
-            .when(big || on[button::NEXT], |d| d.child(player_button("next", phf("skip-forward", 18.), th.z(200), true).tooltip(tip("Next")).on_click(act(cx, |s, _, _| s.next()))))
+            .when(big || on[button::NEXT], |d| {
+                d.child(player_button("next", phf("skip-forward", 18.), th.z(200), true).tooltip(tip(tr("Next"))).on_click(act(cx, |s, _, _| s.next())))
+            })
             .when(on[button::REPEAT], |d| {
                 let c = if repeating { th.accent2() } else { th.z(400) };
                 d.child(player_button("repeat", phx(repeat.0, 20., repeating), c, !repeating).tooltip(tip(repeat.1)).on_click(act(cx, |s, _, _| s.cycle_repeat())))
@@ -74,7 +82,7 @@ impl Sakura {
             .absolute()
             .inset_0()
             .cursor(CursorStyle::ResizeLeftRight)
-            .tooltip(tip(format!("Full length {}", fmt_time(self.duration()))))
+            .tooltip(tip(say("Full length {time}", &[("time", &fmt_time(self.duration()))])))
             .on_mouse_down(MouseButton::Left, Self::start_drag(cx, key, Drag::Seek));
         vec![filled.into_any_element(), self.measure(key).into_any_element(), area.into_any_element()]
     }
@@ -96,7 +104,7 @@ impl Sakura {
             .child(self.measure("mute"))
             .on_hover(cx.listener(|this, over: &bool, _, cx| this.over_volume(0, *over, cx)))
             .on_scroll(Self::turn_volume(cx))
-            .child(player_button("mute", icon, th.z(400), true).tooltip(tip("Mute")).on_click(act(cx, |s, _, _| s.muted = !s.muted)))
+            .child(player_button("mute", icon, th.z(400), true).tooltip(tip(tr("Mute"))).on_click(act(cx, |s, _, _| s.muted = !s.muted)))
             .when(open, |d| {
                 // A pill that fills like the title pill, from the bottom up.
                 let fill = fade(0., th.accent2.a(0.35), th.accent.a(0.35));
@@ -176,9 +184,9 @@ impl Sakura {
         let th = t();
         let on = self.sleep != Sleep::Off;
         let label = match self.sleep {
-            Sleep::Off => "Sleep timer".to_owned(),
-            Sleep::Time(_, left) => format!("Sleep in {}", fmt_time(left)),
-            Sleep::Track => "Sleep at end of track".to_owned(),
+            Sleep::Off => tr("Sleep timer").to_owned(),
+            Sleep::Time(_, left) => say("Sleep in {time}", &[("time", &fmt_time(left))]),
+            Sleep::Track => tr("Sleep at end of track").to_owned(),
         };
         let mut b = player_button("sleep", phx("moon", 20., on), if on { th.accent2() } else { th.z(400) }, !on);
         if let Sleep::Time(_, left) = self.sleep
@@ -200,35 +208,33 @@ impl Sakura {
         let track = self.queue.track().and_then(|id| self.lib.track(id));
         let stacked = l.w < 720.;
 
-        let mut info = row().relative().min_w_0().h(u(52.)).gap(u(12.)).px(u(8.)).rounded(u(12.)).bg(th.groove()).shadow(vec![
+        let mut info = row().debug_selector(|| "info".into()).relative().min_w_0().h(u(52.)).gap(u(12.)).px(u(8.)).rounded(u(12.)).bg(th.groove()).shadow(vec![
             BoxShadow { color: th.black(0.35), offset: point(px(0.), px(1.)), blur_radius: px(3.), spread_radius: px(0.), inset: true },
             inset_line(0., 0., 1., th.white(0.06)),
         ]);
         info = info.children(self.seek_layers("seek", 12., cx));
-        if let Some(tr) = track {
-            // Small, and there already when the expanded player opens.
-            crate::covers::blurred(&tr.art);
-            let album = self.lib.album(&tr.album).map(|a| a.title.clone()).unwrap_or_default();
+        if let Some(song) = track {
+            let album = self.lib.album(&song.album).map(|a| a.title.clone()).unwrap_or_default();
             info = info
-                .on_mouse_down(MouseButton::Right, menu_for(cx, format!("song:{}", tr.id)))
+                .on_mouse_down(MouseButton::Right, menu_for(cx, format!("song:{}", song.id)))
                 .child(
                     div()
                         .id("cover")
                         .relative()
                         .flex_none()
                         .cursor_pointer()
-                        .child(art(&tr.art, 36., 8.))
-                        .on_mouse_down(MouseButton::Left, picks_up(cx, Cargo::Song(tr.id.clone())))
+                        .child(self.cover("bar", &song.art, 36., 8.))
+                        .on_mouse_down(MouseButton::Left, picks_up(cx, Cargo::Song(song.id.clone())))
                         .on_click(act_row(cx, |s, _, _| s.expand(true))),
                 )
                 .child(
                     col()
                         .flex_1()
                         .min_w_0()
-                        .child(div().truncate().text_size(u(13.)).line_height(u(16.25)).font_weight(FontWeight::SEMIBOLD).text_color(th.z(100)).child(tr.title.clone()))
+                        .child(div().truncate().text_size(u(13.)).line_height(u(16.25)).font_weight(FontWeight::SEMIBOLD).text_color(th.z(100)).child(song.title.clone()))
                         .child(div().mt(u(2.)).text_size(u(11.)).line_height(u(13.75)).text_color(th.z(400)).child(self.artist_links(
                             "bar",
-                            tr,
+                            song,
                             (!album.is_empty()).then(|| (format!(" · {album}"), th.z(600))),
                             cx,
                         ))),
@@ -248,7 +254,7 @@ impl Sakura {
                         .text_color(th.z(300))
                         .cursor_pointer()
                         .glow(|s| s.bg(th.white(0.1)).text_color(th.white(1.)))
-                        .tooltip(tip("Expand player"))
+                        .tooltip(tip(tr("Expand player")))
                         .child(ph("caret-up", 18.))
                         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                         .on_click(act(cx, |s, _, _| s.expand(true))),
@@ -262,26 +268,28 @@ impl Sakura {
         let extras = row()
             .flex_none()
             .gap(u(4.))
-            .mr(u(-8.))
+            .mr(u(-4.))
             .when(on[button::ADD], |d| {
-                d.child(player_button("add", ph("plus-circle", 20.), th.z(400), true).tooltip(tip("Add to playlist")).on_click(act(cx, move |s, w, cx| s.save_song(&id, w, cx))))
+                d.child(
+                    player_button("add", ph("plus-circle", 20.), th.z(400), true).tooltip(tip(tr("Add to playlist"))).on_click(act(cx, move |s, w, cx| s.save_song(&id, w, cx))),
+                )
             })
             .when(on[button::SLEEP], |d| d.child(self.sleep_button(false, cx)))
             .when(on[button::LYRICS] && !pinned, |d| {
                 let lit = self.settings.lyrics;
                 let c = if lit { th.accent() } else { th.z(400) };
                 let name = if self.lyrics().is_some() {
-                    "Lyrics"
+                    tr("Lyrics")
                 } else if matches!(self.load_state(&format!("lyrics:{id3}")), Some(crate::live::Load::Busy)) {
-                    "Loading lyrics…"
+                    tr("Loading lyrics…")
                 } else {
-                    "Lyrics unavailable for this track"
+                    tr("Lyrics unavailable for this track")
                 };
                 d.child(player_button("lyrics", phx("microphone-stage", 20., lit), c, !lit).tooltip(tip(name)).on_click(act(cx, |s, _, _| s.settings.lyrics = !s.settings.lyrics)))
             })
             .when(on[button::QUEUE] && !pinned, |d| {
                 let c = if queue_open { th.accent2() } else { th.z(400) };
-                d.child(player_button("queue", ph("queue", 20.), c, !queue_open).tooltip(tip("Queue")).on_click(act(cx, |s, _, _| s.toggle_popup(Popup::UpNext))))
+                d.child(player_button("queue", ph("queue", 20.), c, !queue_open).tooltip(tip(tr("Queue"))).on_click(act(cx, |s, _, _| s.toggle_popup(Popup::UpNext))))
             })
             .when(on[button::VOLUME], |d| d.child(self.volume_control(cx)))
             .when(on[button::MORE], |d| {
@@ -289,7 +297,7 @@ impl Sakura {
                     this.menu = Some(crate::app::Menu { at: e.position(), key: format!("song:{id2}"), playlist: None });
                     cx.notify();
                 });
-                d.child(player_button("more", ph("dots-three", 20.), th.z(400), true).tooltip(tip("More options")).on_click(open))
+                d.child(player_button("more", ph("dots-three", 20.), th.z(400), true).tooltip(tip(tr("More options"))).on_click(open))
             });
 
         let transport = self.transport(false, cx);
@@ -309,7 +317,7 @@ impl Sakura {
             .right_0()
             .h(u(l.player_h))
             .px(u(16.))
-            .py(u(10.))
+            .py(u(7.))
             .bg(th.chrome())
             .border_t_1()
             .border_color(th.chrome_edge())
@@ -348,7 +356,7 @@ impl Sakura {
             looks.push((text.len()..text.len() + more.len(), HighlightStyle::color(color)));
             text.push_str(&more);
         }
-        let hint = on.map(|(i, (_, artist))| (i, format!("Open {}", self.lib.artist_name(artist))));
+        let hint = on.map(|(i, (_, artist))| (i, say("Open {name}", &[("name", &self.lib.artist_name(artist))])));
         let line = StyledText::new(text).with_highlights(looks);
         let layout = line.layout().clone();
         let names = Rc::new(names);

@@ -4,6 +4,7 @@
 use crate::app::*;
 use crate::mock::split;
 use crate::state::*;
+use crate::words::{say, tr};
 use engine::discord::{Discord, Shown, Song};
 use engine::lastfm::{self, Counter, Login, Play, Rules};
 use engine::store;
@@ -70,6 +71,8 @@ struct Shelf {
     album: String,
     art: String,
     seconds: u64,
+    /// Title, artists and album for Last.fm, where the ones above may be translated.
+    original: (String, String, String),
 }
 
 pub struct Os {
@@ -319,6 +322,10 @@ impl Sakura {
             art: t.art.clone(),
             // A video's own length, where that is what plays.
             seconds: self.media_seconds.unwrap_or(t.seconds).round() as u64,
+            original: {
+                let (title, artists, album) = self.lib.original_names(t);
+                (title, artists.join(", "), album)
+            },
         });
         let shelf = shelf.unwrap_or_default();
         let video = self.queue.track().unwrap_or_default().to_owned();
@@ -403,7 +410,7 @@ impl Sakura {
         }
 
         // The tray and the taskbar.
-        let key = format!("{some}{}{shuffle}{repeat:?}{pins:?}", self.playing);
+        let key = format!("{}{some}{}{shuffle}{repeat:?}{pins:?}", crate::words::spoken(), self.playing);
         if key != os.tray_key {
             os.tray_key = key;
             if let (Some(tray), Ok(menu)) = (&os.tray, tray_menu(self.playing, some, shuffle, repeat, &pins)) {
@@ -438,10 +445,10 @@ impl Sakura {
             return;
         }
         live.jump = Some(groups.clone());
-        let (client, folder) = (live.client.clone(), live.cache.join("jump"));
+        let (client, folder, language) = (live.client.clone(), live.cache.join("jump"), crate::words::spoken());
         self.aside(
             cx,
-            move || crate::jump::show(APP_ID, groups, &client, &folder),
+            move || crate::jump::show(APP_ID, language, groups, &client, &folder),
             |this, done, _| {
                 if let Err(e) = done {
                     this.record("system", format!("The taskbar list could not be written: {e}"));
@@ -462,7 +469,8 @@ impl Sakura {
         if !self.settings.lastfm {
             return;
         }
-        let play = |at| Play { artist: shelf.artist.clone(), track: shelf.title.clone(), album: shelf.album.clone(), seconds: shelf.seconds as u32, at };
+        let (title, artist, album) = &shelf.original;
+        let play = |at| Play { artist: artist.clone(), track: title.clone(), album: album.clone(), seconds: shelf.seconds as u32, at };
         if due.now_playing && self.settings.now_playing {
             let (login, play) = (self.lastfm.login.clone(), play(0));
             // Nothing to retry: it is only true for a moment.
@@ -513,7 +521,7 @@ impl Sakura {
                 match answer {
                     Ok((token, page)) => {
                         this.lastfm.token = Some(token);
-                        this.lastfm.message = "Approve access in the browser, then click “I’ve authorized”.".into();
+                        this.lastfm.message = tr("Approve access in the browser, then click “I’ve authorized”.").into();
                         cx.open_url(&page);
                     }
                     Err(e) => this.lastfm.error = e,
@@ -533,9 +541,9 @@ impl Sakura {
                 match answer {
                     Ok(login) => {
                         if !store::save_secret(&store::folder(false), LOGIN, &login) {
-                            this.notice("This Last.fm connection lasts until you quit: the system has no safe place to keep it.");
+                            this.notice(tr("This Last.fm connection lasts until you quit: the system has no safe place to keep it."));
                         }
-                        this.lastfm = Lastfm { message: format!("Connected as {}.", login.user), login, ..Default::default() };
+                        this.lastfm = Lastfm { message: say("Connected as {name}.", &[("name", &login.user)]), login, ..Default::default() };
                         this.settings.lastfm = true;
                     }
                     Err(e) => this.lastfm.error = e,
@@ -555,7 +563,7 @@ impl Sakura {
         self.settings.lastfm = false;
         if self.live.is_some() {
             store::forget_secret(&store::folder(false), LOGIN);
-            self.lastfm = Lastfm { message: "Disconnected from Last.fm.".into(), ..Default::default() };
+            self.lastfm = Lastfm { message: tr("Disconnected from Last.fm.").into(), ..Default::default() };
         }
     }
     /// Forgets plays that were never sent, along with the connection.
@@ -580,7 +588,7 @@ impl Sakura {
         }
     }
     pub fn check_updates(&mut self, cx: &mut Cx) {
-        let Some(os) = &mut self.os else { return self.notice("You’re up to date.") };
+        let Some(os) = &mut self.os else { return self.notice(tr("You’re up to date.")) };
         // Nothing is asked while an update is on its way or waiting to be installed.
         if matches!(self.update, Update::Checking | Update::Fetching(_) | Update::Ready(..)) {
             os.checked = Some(Instant::now());
@@ -686,11 +694,15 @@ fn tray_menu(playing: bool, some: bool, shuffle: bool, repeat: Repeat, pins: &[(
     let mode = |id: &str, text: &str, m: Repeat| CheckMenuItem::with_id(id, text, true, repeat == m, None);
     let menu = Menu::new();
     menu.append_items(&[
-        &item("toggle", if playing { "Pause" } else { "Play" }, some),
-        &item("prev", "Previous", some),
-        &item("next", "Next", some),
-        &CheckMenuItem::with_id("shuffle", "Shuffle", true, shuffle, None),
-        &Submenu::with_items("Repeat", true, &[&mode("repeat:off", "Off", Repeat::Off), &mode("repeat:all", "All", Repeat::All), &mode("repeat:one", "One", Repeat::One)])?,
+        &item("toggle", if playing { tr("Pause") } else { tr("Play") }, some),
+        &item("prev", tr("Previous"), some),
+        &item("next", tr("Next"), some),
+        &CheckMenuItem::with_id("shuffle", tr("Shuffle"), true, shuffle, None),
+        &Submenu::with_items(
+            tr("Repeat"),
+            true,
+            &[&mode("repeat:off", tr("Off"), Repeat::Off), &mode("repeat:all", tr("All"), Repeat::All), &mode("repeat:one", tr("One"), Repeat::One)],
+        )?,
     ])?;
     if !pins.is_empty() {
         menu.append(&PredefinedMenuItem::separator())?;
@@ -699,7 +711,7 @@ fn tray_menu(playing: bool, some: bool, shuffle: bool, repeat: Repeat, pins: &[(
             menu.append(&item(key, &title.replace('&', "&&"), true))?;
         }
     }
-    menu.append_items(&[&PredefinedMenuItem::separator(), &item("show", "Show Cherry", true), &item("quit", "Quit", true)])?;
+    menu.append_items(&[&PredefinedMenuItem::separator(), &item("show", tr("Show Cherry"), true), &item("quit", tr("Quit"), true)])?;
     Ok(menu)
 }
 

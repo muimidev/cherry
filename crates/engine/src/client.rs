@@ -19,6 +19,8 @@ const YOUTUBE: &str = "https://www.youtube.com";
 /// Pages opened again within this time come from memory.
 const FRESH: Duration = Duration::from_secs(180);
 const KEPT_PAGES: usize = 24;
+/// How old the front page's words may be to ask for pages with.
+const LAST_SITE_FOR: Duration = Duration::from_secs(7 * 24 * 60 * 60);
 /// The first video on YouTube, for questions that need one but aren't about it.
 const ANY_VIDEO: &str = "jNQXAC9IVRw";
 
@@ -173,7 +175,7 @@ impl App {
             _ => BROWSER,
         }
     }
-    fn context(self, site: &Site) -> Value {
+    fn context(self, site: &Site, language: &str) -> Value {
         let mut c = match self {
             App::Web => json!({"clientName": "WEB", "clientVersion": "2.20260623.01.00"}),
             App::Music => json!({"clientName": "WEB_REMIX", "clientVersion": site.version}),
@@ -184,18 +186,24 @@ impl App {
                 json!({"clientName": "ANDROID_VR", "clientVersion": "1.65.10", "androidSdkVersion": 32, "deviceMake": "Oculus", "deviceModel": "Quest 3", "osName": "Android", "osVersion": "12L"})
             }
         };
-        c["hl"] = "en".into();
+        c["hl"] = language.into();
         c["gl"] = "GB".into();
         c["visitorData"] = site.visitor.clone().into();
         c
     }
     pub fn version(self, site: &Site) -> String {
-        self.context(site).text("clientVersion").to_owned()
+        self.context(site, ENGLISH).text("clientVersion").to_owned()
     }
 }
 
+/// What everything is asked for in, unless it is only there to be read: the parsers know its words, and song, album and
+/// artist names have to be the same everywhere. YouTube translates those too.
+const ENGLISH: &str = "en";
+/// How many songs are asked about at once.
+const NAMED_AT_ONCE: usize = 50;
+
 /// What the music.youtube.com front page says about itself.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct Site {
     pub version: String,
     pub visitor: String,
@@ -238,6 +246,8 @@ pub struct Client {
     pub(crate) agent: Agent,
     account: RwLock<Account>,
     site: Mutex<Option<Arc<Site>>>,
+    /// What the front page said last time, and the file that is kept in.
+    last_site: OnceLock<(PathBuf, Option<Arc<Site>>)>,
     pages: Mutex<Vec<Kept>>,
     /// Where renewed sign-ins are saved, for the client that has one to keep.
     folder: OnceLock<PathBuf>,
@@ -252,7 +262,9 @@ pub struct Client {
     /// The channel `profile` found last.
     profile: Mutex<Option<String>>,
     /// What the mixes seen so far are asked for with, by id.
-    mixes: Mutex<HashMap<String, String>>,
+    mixes: Mutex<HashMap<String, Mix>>,
+    /// What Home, Explore and YouTube's own playlists are worded in.
+    language: RwLock<String>,
     #[cfg(test)]
     server: Option<String>,
 }
@@ -263,13 +275,16 @@ impl Client {
             .timeout_connect(Some(Duration::from_secs(8)))
             .timeout_recv_response(Some(Duration::from_secs(15)))
             .timeout_recv_body(Some(Duration::from_secs(30)))
-            .max_idle_connections(6)
+            .max_idle_connections(10)
+            // As many as there are threads loading covers.
+            .max_idle_connections_per_host(8)
             .build()
             .into();
         Client {
             agent,
             account: RwLock::new(account),
             site: Mutex::new(None),
+            last_site: OnceLock::new(),
             pages: Mutex::new(vec![]),
             folder: OnceLock::new(),
             logging: AtomicBool::new(false),
@@ -278,6 +293,7 @@ impl Client {
             noted: Mutex::new(None),
             profile: Mutex::new(None),
             mixes: Mutex::default(),
+            language: RwLock::new(ENGLISH.into()),
             #[cfg(test)]
             server: None,
         }
@@ -286,9 +302,38 @@ impl Client {
     pub fn keep_in(&self, folder: &Path) {
         _ = self.folder.set(folder.to_owned());
     }
+    /// Keeps what the front page says in this folder. Until it has been read anew, which starts now, pages can be asked for
+    /// with what it said last time: that saves the wait for it at every start.
+    pub fn keep_site(self: &Arc<Self>, folder: &Path) {
+        let file = folder.join("site.json");
+        let recent = std::fs::metadata(&file).and_then(|m| m.modified()).is_ok_and(|at| at.elapsed().is_ok_and(|age| age < LAST_SITE_FOR));
+        let last = if recent { crate::store::load::<Site>(&file).map(Arc::new) } else { None };
+        _ = self.last_site.set((file, last));
+        let client = self.clone();
+        std::thread::spawn(move || _ = client.site());
+    }
+    /// What the front page says, for one request. Only pages for someone signed in may go by what it said last time:
+    /// to guests the visitor in it matters, and songs need its player.
+    fn site_for(&self, endpoint: &str, account: &Account) -> Result<Arc<Site>> {
+        if endpoint == "browse"
+            && account.signed_in()
+            && let Some((_, Some(last))) = self.last_site.get()
+        {
+            // Locked while it is being read.
+            return Ok(self.site.try_lock().ok().and_then(|now| now.clone()).unwrap_or_else(|| last.clone()));
+        }
+        self.site()
+    }
     /// Whether `session.log` is written, beside the sign-in.
     pub fn set_logging(&self, on: bool) {
         self.logging.store(on, Ordering::Relaxed);
+    }
+    /// What pages are worded in from now on, as a code such as `de`. Empty for English.
+    pub fn set_language(&self, code: &str) {
+        *self.language.write().unwrap() = if code.is_empty() { ENGLISH } else { code }.to_owned();
+    }
+    fn language(&self) -> String {
+        self.language.read().unwrap().clone()
     }
     /// Notes what happens to the sign-in: names and places, never a cookie's value.
     fn log(&self, text: &str) {
@@ -375,6 +420,10 @@ impl Client {
             visitor: value("VISITOR_DATA").or_else(|| value("visitorData")).unwrap_or_default(),
             player: value("jsUrl").or_else(|| value("PLAYER_JS_URL")).unwrap_or_default(),
         };
+        if let Some((file, _)) = self.last_site.get() {
+            // Only a shortcut for next time, so a failed write doesn't matter.
+            _ = crate::store::save(file, &found);
+        }
         Ok(site.insert(Arc::new(found)).clone())
     }
 
@@ -383,21 +432,24 @@ impl Client {
         self.call_as(app, endpoint, body, &self.account())
     }
     fn call_as(&self, app: App, endpoint: &str, body: Value, account: &Account) -> Result<Value> {
-        let first = self.send(app, endpoint, body.clone(), account);
+        self.call_in(ENGLISH, app, endpoint, body, account)
+    }
+    fn call_in(&self, language: &str, app: App, endpoint: &str, body: Value, account: &Account) -> Result<Value> {
+        let first = self.send(language, app, endpoint, body.clone(), account);
         if !matches!(first, Err(Error::SignIn)) || !account.signed_in() {
             return first;
         }
         // One refusal does not mean the session is over. The sign-in may have been renewed in the meantime.
         let now = self.account();
         let account = if now.same_session(account) { Account { channel: account.channel.clone(), ..now } } else { account.clone() };
-        let second = self.send(app, endpoint, body, &account);
+        let second = self.send(language, app, endpoint, body, &account);
         if !matches!(second, Err(Error::SignIn)) {
             self.log(&format!("{app:?} {endpoint}: refused once, then accepted"));
             return second;
         }
         let vouched = self.vouched.lock().unwrap().is_some_and(|at| at.elapsed() < Duration::from_secs(60));
         // The menu names the account only to someone signed in.
-        let menu = || self.send(App::Music, "account/account_menu", json!({}), &Account { channel: String::new(), ..account });
+        let menu = || self.send(ENGLISH, App::Music, "account/account_menu", json!({}), &Account { channel: String::new(), ..account });
         if vouched || menu().is_ok_and(|m| m.to_string().contains("activeAccountHeaderRenderer")) {
             *self.vouched.lock().unwrap() = Some(Instant::now());
             self.log(&format!("{app:?} {endpoint}: refused, but the sign-in works"));
@@ -406,9 +458,9 @@ impl Client {
         self.log(&format!("{app:?} {endpoint}: the sign-in is no longer accepted{}", self.account().age(seconds())));
         second
     }
-    fn send(&self, app: App, endpoint: &str, mut body: Value, account: &Account) -> Result<Value> {
-        let site = self.site()?;
-        body["context"] = json!({"client": app.context(&site), "user": {"lockedSafetyMode": false}, "request": {"useSsl": true}});
+    fn send(&self, language: &str, app: App, endpoint: &str, mut body: Value, account: &Account) -> Result<Value> {
+        let site = self.site_for(endpoint, account)?;
+        body["context"] = json!({"client": app.context(&site, language), "user": {"lockedSafetyMode": false}, "request": {"useSsl": true}});
         let host = app.host();
         let server = host;
         #[cfg(test)]
@@ -417,7 +469,7 @@ impl Client {
             .agent
             .post(format!("{server}/youtubei/v1/{endpoint}?prettyPrint=false&alt=json"))
             .header("User-Agent", app.agent())
-            .header("Accept-Language", "en")
+            .header("Accept-Language", language)
             .header("Origin", host)
             .header("X-Origin", host)
             .header("X-Goog-Visitor-Id", &site.visitor)
@@ -469,7 +521,12 @@ impl Client {
 
     /// Home, Explore, an artist, a mood: any page made of shelves.
     pub fn page(&self, target: &Target) -> Result<Arc<Page>> {
-        let key = format!("{}|{}", target.id, target.params);
+        // Artists and profiles stay as they are: too much on them is told apart by its words.
+        let language = if target.id.starts_with("FEmusic_") { self.language() } else { ENGLISH.into() };
+        self.page_in(&language, target)
+    }
+    fn page_in(&self, language: &str, target: &Target) -> Result<Arc<Page>> {
+        let key = format!("{language}|{}|{}", target.id, target.params);
         let kept = self.pages.lock().unwrap().iter().find(|k| k.key == key && k.at.elapsed() < FRESH).map(|k| k.page.clone());
         if let Some(page) = kept {
             return Ok(page);
@@ -478,8 +535,8 @@ impl Client {
         if !target.params.is_empty() {
             body["params"] = target.params.clone().into();
         }
-        let page = Arc::new(parse::page(&self.call(App::Music, "browse", body)?));
-        self.mixes.lock().unwrap().extend(page.mixes.iter().map(|m| (m.id.clone(), m.params.clone())));
+        let page = Arc::new(self.shelves(language, body)?);
+        self.mixes.lock().unwrap().extend(page.mixes.iter().map(|m| (m.id.clone(), m.clone())));
         if !page.sections.is_empty() {
             let mut pages = self.pages.lock().unwrap();
             pages.retain(|k| k.key != key && k.at.elapsed() < FRESH);
@@ -492,7 +549,53 @@ impl Client {
     }
     /// The shelves after the ones already shown.
     pub fn more(&self, token: &str) -> Result<Page> {
-        Ok(parse::page(&self.call(App::Music, "browse", json!({"continuation": token}))?))
+        self.shelves(&self.language(), json!({"continuation": token}))
+    }
+    fn shelves(&self, language: &str, body: Value) -> Result<Page> {
+        let account = self.account();
+        let ask = |language: &str, body: Value| Ok(parse::page(&self.call_in(language, App::Music, "browse", body, &account)?));
+        if language == ENGLISH {
+            return ask(ENGLISH, body);
+        }
+        // Without the songs' own names, a page in English is better than names nobody else knows them by.
+        let translated = ask(language, body.clone()).and_then(|mut page| {
+            self.name_songs(&mut page)?;
+            Ok(page)
+        });
+        translated.or_else(|_| ask(ENGLISH, body))
+    }
+    /// Finds the names a translated page's songs have everywhere else, for scrobbles and lyrics.
+    fn name_songs(&self, page: &mut Page) -> Result<()> {
+        let mut ids: Vec<String> = vec![];
+        for entry in page.sections.iter_mut().flat_map(|s| &mut s.entries) {
+            match entry {
+                Entry::Track(t) if !ids.contains(&t.id) => ids.push(t.id.clone()),
+                Entry::Track(_) => {}
+                // Without a link this may as well be the word for "Album".
+                Entry::Card(c) => c.artist = c.artist.take().filter(|a| a.id.is_some()),
+            }
+        }
+        let mut named: HashMap<String, Track> = HashMap::new();
+        for some in ids.chunks(NAMED_AT_ONCE) {
+            let raw = self.call(App::Music, "music/get_queue", json!({"videoIds": some}))?;
+            named.extend(parse::queued(&raw).into_iter().map(|t| (t.id.clone(), t)));
+        }
+        for section in &mut page.sections {
+            section.entries.retain_mut(|entry| {
+                let Entry::Track(t) = entry else { return true };
+                let Some(known) = named.get(&t.id) else { return false };
+                let (known, seconds) = (known.clone(), known.seconds);
+                let title = std::mem::replace(&mut t.title, known.title);
+                let artists = std::mem::replace(&mut t.artists, known.artists);
+                let album = std::mem::replace(&mut t.album, known.album);
+                t.translated = Some(Box::new(Names { title, artists, album }));
+                t.seconds = if seconds > 0. { seconds } else { t.seconds };
+                true
+            });
+        }
+        page.sections.retain(|s| !s.entries.is_empty() || !s.buttons.is_empty());
+        page.translated = true;
+        Ok(())
     }
     /// An album or playlist with its first songs.
     pub fn collection(&self, id: &str) -> Result<Collection> {
@@ -505,11 +608,23 @@ impl Client {
             }
             return Err(Error::Unavailable("This mix has no songs right now.".into()));
         }
-        let found = found?;
+        let mut found = found?;
+        self.translate_heading(id, &mut found.header);
         if found.header.title.is_empty() && found.tracks.is_empty() {
             Err(Error::Unavailable("YouTube Music sent nothing for it. It may be private, or have been removed.".into()))
         } else {
             Ok(found)
+        }
+    }
+    /// YouTube's own playlists are called what Home calls them. Anyone else's have one name only.
+    fn translate_heading(&self, id: &str, header: &mut Header) {
+        let language = self.language();
+        if language == ENGLISH || !id.starts_with("VLRDCLAK") {
+            return;
+        }
+        let raw = self.call_in(&language, App::Music, "browse", json!({"browseId": id}), &self.account());
+        if let Some(theirs) = raw.ok().as_ref().and_then(parse::header).filter(|h| !h.title.is_empty()) {
+            (header.title, header.description) = (theirs.title, theirs.description);
         }
     }
     pub fn more_tracks(&self, token: &str) -> Result<Collection> {
@@ -568,8 +683,8 @@ impl Client {
             }
             self.call(App::Music, "next", body)
         };
-        let params = playlist.and_then(|p| self.mixes.lock().unwrap().get(&parse::browse_id(p)).cloned()).unwrap_or_default();
-        let raw = ask(video, playlist.map(|p| p.strip_prefix("VL").unwrap_or(p)), &params)?;
+        let known = playlist.and_then(|p| self.mixes.lock().unwrap().get(&parse::browse_id(p)).cloned()).unwrap_or_default();
+        let raw = ask(video.or(Some(&known.video)), playlist.map(|p| p.strip_prefix("VL").unwrap_or(p)), &known.params)?;
         if let Some(mix) = parse::automix(&raw).filter(|_| playlist.is_none()) {
             let from = mix.text("videoId");
             return Ok(parse::radio(&ask(if from.is_empty() { video } else { Some(from) }, Some(mix.text("playlistId")), mix.text("params"))?));
@@ -642,7 +757,8 @@ impl Client {
     /// The account's own profile page. Home links to it with parameters that bring what only its owner sees:
     /// the personal mix and what is on repeat.
     pub fn profile(&self) -> Result<Arc<Page>> {
-        let home = self.page(&Target { id: "FEmusic_home".into(), ..Default::default() });
+        // In English, as its shelf is found by name.
+        let home = self.page_in(ENGLISH, &Target { id: "FEmusic_home".into(), ..Default::default() });
         let linked = home.ok().and_then(|h| own_profile(&h.sections));
         if let Some(target) = linked {
             *self.profile.lock().unwrap() = Some(target.id.clone());
@@ -966,7 +1082,8 @@ mod tests {
         server.join().unwrap();
     }
 
-    /// A stand-in for YouTube that gives these answers in turn, and returns the cookies it was sent.
+    /// A stand-in for YouTube that gives these answers in turn, and returns the cookies it was sent. What follows a `#` is
+    /// the whole answer.
     fn pretend(account: &str, answers: &[&str]) -> (Client, std::thread::JoinHandle<Vec<String>>) {
         use std::io::{BufRead, BufReader, Read};
         let door = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
@@ -989,16 +1106,85 @@ mod tests {
                 }
                 read.read_exact(&mut vec![0; length]).unwrap();
                 sent.push(cookie);
-                let (a, mark) = a.split_once('|').map_or((a.as_str(), ""), |(a, m)| (a, m));
+                let (a, whole) = a.split_once('#').map_or((a.as_str(), None), |(a, w)| (a, Some(w)));
+                let (a, mark) = a.split_once('|').unwrap_or((a, ""));
                 let mark = format!(r#""responseContext":{{"serviceTrackingParams":[{{"params":[{{"key":"logged_in","value":"{mark}"}}]}}]}},"#);
                 let mark = if mark.contains(r#""value":"""#) { String::new() } else { mark };
                 let body = format!(r#"{{{mark}"activeAccountHeaderRenderer":1,"encryptedBlobId":"b"}}"#);
+                let body = whole.map_or(body, str::to_owned);
                 let a = a.replace("{here}", &format!("http://{}", door.local_addr().unwrap()));
                 write!(line, "HTTP/1.1 {a}\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{body}", body.len()).unwrap();
             }
             sent
         });
         (client, server)
+    }
+
+    #[test]
+    fn translated_pages_keep_the_songs_names() {
+        let artist = |name: &str| json!({"text": name, "navigationEndpoint": {"browseEndpoint": {"browseId": "UC1"}}});
+        let page = |title: &str, name: &str| {
+            let song = |id: &str| {
+                json!({"musicTwoRowItemRenderer": {
+                    "title": {"runs": [{"text": "パプリカ"}]}, "subtitle": {"runs": [artist(name)]}, "navigationEndpoint": {"watchEndpoint": {"videoId": id}}
+                }})
+            };
+            let album = json!({"musicTwoRowItemRenderer": {
+                "title": {"runs": [{"text": "Record"}]}, "subtitle": {"runs": [{"text": "アルバム"}, {"text": " • "}, {"text": name}]},
+                "navigationEndpoint": {"browseEndpoint": {"browseId": "MPR1"}}
+            }});
+            let header = json!({"musicCarouselShelfBasicHeaderRenderer": {"title": {"runs": [{"text": title}]}}});
+            json!({"musicCarouselShelfRenderer": {"header": header, "contents": [song("v1"), song("gone"), album]}}).to_string()
+        };
+        let named = json!({"queueDatas": [{"content": {"playlistPanelVideoRenderer": {
+            "videoId": "v1", "title": {"runs": [{"text": "Paprika"}]}, "longBylineText": {"runs": [artist("Kenshi Yonezu")]}, "lengthText": {"runs": [{"text": "3:27"}]}
+        }}}]});
+        let home = Target { id: "FEmusic_home".into(), ..Default::default() };
+        let ask = |answers: &[String]| {
+            let (client, server) = pretend("", &answers.iter().map(String::as_str).collect::<Vec<_>>());
+            client.set_language("ja");
+            let page = client.page(&home).unwrap();
+            server.join().unwrap();
+            page.sections[0].clone()
+        };
+        let ok = |body: &str| format!("200 OK#{body}");
+
+        let s = ask(&[ok(&page("もう一度聴く", "米津玄師")), ok(&named.to_string())]);
+        let [Entry::Track(song), Entry::Card(album)] = &s.entries[..] else { panic!("{:?}", s.entries) };
+        assert_eq!((s.title.as_str(), song.title.as_str(), song.artists[0].name.as_str(), song.seconds), ("もう一度聴く", "Paprika", "Kenshi Yonezu", 207.));
+        let shown = song.translated.as_ref().unwrap();
+        assert_eq!((shown.title.as_str(), shown.artists[0].name.as_str()), ("パプリカ", "米津玄師"));
+        assert_eq!((album.subtitle.as_str(), &album.artist), ("アルバム • 米津玄師", &None), "the word for an album is nobody's name");
+
+        // Without the names, the page is asked for in English.
+        let s = ask(&[ok(&page("もう一度聴く", "米津玄師")), "500 Oops".into(), ok(&page("Listen again", "Kenshi Yonezu"))]);
+        assert_eq!((s.title.as_str(), s.entries.len()), ("Listen again", 3));
+    }
+
+    #[test]
+    fn pages_do_not_wait_for_the_front_page() {
+        let (client, server) = pretend("SAPISID=a", &["200 OK"]);
+        let last = Site { version: "last".into(), visitor: String::new(), player: String::new() };
+        _ = client.last_site.set((PathBuf::new(), Some(Arc::new(last))));
+        let (browse, guest) = (|a: &Account| client.site_for("browse", a).unwrap().version.clone(), Account::default());
+        assert_eq!((browse(&client.account()), browse(&guest)), ("1".into(), "1".into()), "the new one, once it is here");
+        {
+            let _reading = client.site.lock().unwrap();
+            assert_eq!(browse(&client.account()), "last");
+            client.call(App::Music, "browse", json!({})).unwrap();
+        }
+        server.join().unwrap();
+    }
+
+    #[test]
+    fn only_what_is_read_is_translated() {
+        let client = Client::new(Account::default());
+        let site = Site { version: "1".into(), visitor: String::new(), player: String::new() };
+        assert_eq!(client.language(), "en");
+        client.set_language("de");
+        assert_eq!(App::Music.context(&site, &client.language())["hl"], "de");
+        client.set_language("");
+        assert_eq!(client.language(), "en");
     }
 
     #[test]

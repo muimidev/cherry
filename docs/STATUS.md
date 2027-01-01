@@ -1,10 +1,12 @@
 # Status
 
-3.0.0, written 2026-12-26 and not released yet: Cherry's interface on a native Rust engine, with no browser running. The release
+3.0.0, released 2026-12-26: Cherry's interface on a native Rust engine, with no browser running. The release
 candidates were called Sakura.
 
-It will be released in `muimidev/cherry`, before Cherry 2.5.0 and not marked as the latest release: Cherry 2's updater needs that mark
-on one of its own.
+Cherry 3 is released in `muimidev/cherry`, never marked as the latest release: Cherry 2's updater needs that mark on one of its own
+(2.5.0 has it).
+
+3.1 is ready to release since 2027-01-01; its notes are in `docs/releases/3.1.0.md`. Close issue #1 once it is out. `Cargo.toml` says 3.1.0 since then, so About shows "Cherry 3.1 Otaru".
 
 ## Works, checked against the real service without an account
 
@@ -35,7 +37,7 @@ Pictures are shrunk to the exact pixels they cover (`src/covers.rs`), as GPUI ha
 Cherry's fonts for Japanese, Korean and Chinese, through a patched Windows crate (`vendor/README.md`).
 Movement with Cherry's timings (`src/motion.rs`): hovers, menus, dialogs, folders, switches and both players.
 Not possible in GPUI, so left out: menus growing by 2% as they open, and truly blurred text shadows.
-Music videos in the expanded player (Windows): up to 1080p, the quality menu, fit or fill, controls that
+Music videos in the expanded player (Windows and Linux): up to 1080p, the quality menu, fit or fill, controls that
 step aside, lyrics over the picture, and switching between song and video at the same position. Collapsed,
 only the sound plays.
 
@@ -131,6 +133,58 @@ Measured 2026-12-22, signed out: the phone app's answer (`MusicAndroid`) has a t
 everybody, but of most songs only for some visitors. The visitor id decides, and always the same way: of 12 ids from the
 front page none got them, of 40 made with a request without an id one did, and that one got them for all 7 songs tried.
 Cherry sends the id it has and does not look for a luckier one; LRCLIB fills in.
+
+## Songs that bring their mix (3.1, issue #1)
+
+With an account, a song's cover in Listen again can link to the song and its mix at once (`RDAMVM…`). Cherry took that for a playlist and
+asked for the mix alone, which YouTube starts with any song (measured signed out on 2027-01-01). Such a cover is now a song. Other
+mixes that name a first song are asked for with it (`Mix`). Guests get no such covers, so the cover's format was inferred from the report.
+muimi tried the fix on 2027-01-01 and it seems to work.
+
+## Covers that stay sharp (3.1)
+
+Lists name a cover's 120-pixel copy and the queue a 544-pixel one, so a song's cover was loaded again right after it started. `parse::picture`
+now gives both one address. `fetch_covers` loads the covers of this song and the next ahead, and `cover` (`shell.rs`) keeps the last one until
+the next is sharp: at most 0.6 s if a smaller copy can stand in, 3 s if there is none. Tried signed out on
+2027-01-01: skipping to the next song with an empty cover cache, opening the big player only with a filled one.
+
+## Home, faster (3.1)
+
+- Home used to wait for the front page (about 300 ms), which brings the client version and visitor id. The last one is kept in the cache folder
+  (`site.json`, for 7 days) and used for pages of a signed-in listener until the new one is here (`keep_site`, `site_for`).
+- More shelves are asked for 4 screens ahead (`tick_scroll`), a chip's page after pointing at it for 80 ms (`over_chip`), and 8 covers
+  load at once instead of 4 (42 to about 24 ms per cover).
+- Measured with an account on 2027-01-01: Home took about 880 ms to answer before; on a second start its shelves now show about 620 ms after
+  the window. The two are not measured the same way.
+- `Library::badge` splits what a cover is from the line below it, `kind` what its own page calls it.
+- Playlist, album and artist pages keep the place of what is still to come (`header_skeleton`, the banner in `entity_header`). They answer in
+  about 300 ms. An artist without a banner still moves up once, because that is only known from the answer. The profile's head is saved
+  (`Saved.profile`), so only its very first opening moves.
+- In the watch queue only `longBylineText` links the artists' pages; `panel_track` read the short line, so a song lost its artist's button and
+  links once its queue arrived. `put_track` also keeps linked artists over unlinked ones.
+
+## YouTube's language (3.1, experimental)
+
+Settings → Experimental → YouTube language sends another `hl` for Home, Explore, moods (`FEmusic_…`) and the headings of YouTube's own
+playlists (`VLRDCLAK…`). Everything else is still asked for in English, because the parsers know its words ("plays", "Song",
+"Listen again"), and because YouTube translates the names of artists, albums and some songs too ("エド・シーラン").
+
+- A translated page's songs are looked up once more in English, all in one request (`music/get_queue`; 118 at once worked). If that
+  fails, the page is shown in English. Measured signed out on 2026-12-30; one id YouTube doesn't know fails the whole request.
+- What is shown may be translated; `original` in `mock.rs` keeps the English name for Last.fm and the lyrics search (`original_names`).
+- So the same artist can be named in either way, depending on what was opened first.
+- Tried signed out in Japanese and German. Not tried with an account, nor with a real scrobble.
+
+"Cherry language" (`Settings.speaks`), a choice of its own, is for Cherry's words: English, Finnish, Polish or Russian. `src/words.rs` looks
+the English text up in `assets/lang/<code>.json`: `tr` for plain texts, `say` for ones with `{names}`, `many` for ones with `{n}`, which list
+a form for each kind of number. A missing text stays English, and `every_text_is_translated` fails
+until all three files have it.
+
+- Only languages somebody can check (decided 2026-12-30). Claude drafted all three; muimi checks the Finnish and knows people for the others.
+- Another language needs its file, a line in `words::LANGUAGES` and, unless it only tells 1 from the rest, its plurals in `form`.
+- On purpose in English: error messages (decided 2026-12-30), including the installer's. Their headings, the error log's own window and the
+  question that uninstalling asks are translated. "Playlist" where it is stored with the library, not drawn, keeps the language it came in.
+- The taskbar's list is written on another thread and the sign-in window is another process, so both are handed the language or the title.
 
 ## Memory
 

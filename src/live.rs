@@ -11,6 +11,7 @@ use crate::mock::{self, Library, LyricLine, Person, split};
 use crate::state::*;
 use crate::theme::Rgb;
 use crate::video::Media;
+use crate::words::{many, tr};
 use engine::audio::{Phase, Player};
 use engine::client::{Account, Client, Filter, Result};
 use engine::model::{Card, Channel, Collection, Entry, Found, Layout, Link, Section, Target};
@@ -156,22 +157,59 @@ struct Saved {
     channels: Vec<Person>,
     channel_ids: Vec<Channel>,
     channel: usize,
+    /// So that the profile opens with everything in its place.
+    profile: Option<mock::ProfileHead>,
     tracks: Vec<mock::Track>,
     artists: Vec<mock::Artist>,
     albums: Vec<mock::Album>,
     playlists: Vec<mock::Playlist>,
 }
 
+/// The name the account's playlists load by.
+pub const LIBRARY: &str = "library";
+
 /// What one of Home's feeds is called: that of a chip, or of none.
 pub fn home_key(filter: Option<usize>) -> String {
     filter.map_or_else(|| "home".into(), |i| format!("home:{i}"))
 }
 
+/// What the saved settings have Cherry speak, for the question that removing it asks.
+#[cfg(windows)]
+pub fn saved_language() -> String {
+    let saved = store::load::<Saved>(&store::folder(false).join(STATE));
+    saved.and_then(|s| s.settings).map(|s| s.speaks).unwrap_or_default()
+}
+
 fn guest() -> Person {
-    Person { name: "Guest".into(), handle: String::new(), art: String::new() }
+    Person { name: tr("Guest").into(), handle: String::new(), art: String::new() }
 }
 
 // ---- Engine models → the library ----
+
+/// Takes a name from an answer in English. A translation stays on show, with this one behind it.
+fn name_in_english(shown: &mut String, original: &mut String, name: &str, may_be_translated: bool) {
+    if name.is_empty() {
+        return;
+    }
+    if !may_be_translated || shown.is_empty() || shown == name {
+        name.clone_into(shown);
+        original.clear();
+    } else {
+        name.clone_into(original);
+    }
+}
+/// Takes a name from a translated page, and keeps the one it had.
+fn name_translated(shown: &mut String, original: &mut String, name: &str) {
+    if name.is_empty() || shown == name {
+        return;
+    }
+    if original.is_empty() {
+        original.clone_from(shown);
+    } else if original == name {
+        original.clear();
+    }
+    name.clone_into(shown);
+}
 
 impl Library {
     /// An artist's id in the library. One YouTube gave no page gets its name behind a `~`.
@@ -182,14 +220,31 @@ impl Library {
         }
         id
     }
+    /// Everything goes by its original name again.
+    fn forget_translations(&mut self) {
+        let back = |shown: &mut String, original: &mut String| {
+            if !original.is_empty() {
+                *shown = std::mem::take(original);
+            }
+        };
+        self.artists.each_mut().for_each(|a| back(&mut a.name, &mut a.original));
+        self.albums.each_mut().for_each(|a| back(&mut a.title, &mut a.original));
+        self.tracks.each_mut().for_each(|t| back(&mut t.title, &mut t.original));
+    }
     pub fn put_track(&mut self, t: engine::model::Track) -> String {
         let artists: Vec<String> = t.artists.iter().map(|a| self.know_artist(a)).collect();
+        let translated = self.translated;
+        for (id, link) in artists.iter().zip(&t.artists).filter(|_| translated) {
+            if let Some(a) = self.artists.get_mut(id) {
+                name_in_english(&mut a.name, &mut a.original, &link.name, true);
+            }
+        }
         let old = self.track(&t.id).cloned().unwrap_or_default();
         let album = match t.album.and_then(|a| Some((a.id?, a.name))) {
             Some((id, title)) => {
                 match self.albums.get_mut(&id) {
                     // Some answers only say which album it is, not what it is called.
-                    Some(known) if known.title.is_empty() => known.title = title,
+                    Some(known) if known.title.is_empty() || translated => name_in_english(&mut known.title, &mut known.original, &title, translated),
                     Some(_) => {}
                     None => {
                         let artist = artists.first().cloned().unwrap_or_default();
@@ -202,10 +257,27 @@ impl Library {
         };
         // Answers differ in what they leave out, so keep what an earlier one knew.
         let pick = |new: String, old: String| if new.is_empty() { old } else { new };
+        let (mut title, mut original) = (old.title, old.original);
+        name_in_english(&mut title, &mut original, &t.title, translated);
+        if let Some(names) = &t.translated {
+            name_translated(&mut title, &mut original, &names.title);
+            for link in &names.artists {
+                if let Some(a) = link.id.as_ref().and_then(|id| self.artists.get_mut(id)) {
+                    name_translated(&mut a.name, &mut a.original, &link.name);
+                }
+            }
+            if let Some((a, link)) = names.album.as_ref().and_then(|link| Some((self.albums.get_mut(link.id.as_ref()?)?, link))) {
+                name_translated(&mut a.title, &mut a.original, &link.name);
+            }
+        }
         self.tracks.put(mock::Track {
             id: t.id.clone(),
-            title: t.title,
-            artists: if artists.is_empty() { old.artists } else { artists },
+            title,
+            original,
+            artists: {
+                let linked = |l: &[String]| l.iter().any(|a| !a.starts_with('~'));
+                if artists.is_empty() || linked(&old.artists) && !linked(&artists) { old.artists } else { artists }
+            },
             album,
             art: pick(t.art, old.art),
             seconds: if t.seconds > 0. { t.seconds } else { old.seconds },
@@ -217,6 +289,14 @@ impl Library {
     }
     /// Notes what a card shows, so its page has a heading before it has loaded.
     pub fn put_card(&mut self, c: Card) -> String {
+        self.put_card_from(c, false)
+    }
+    /// One from a page that may be translated.
+    fn put_card_from(&mut self, c: Card, translated: bool) -> String {
+        let may_be = self.translated;
+        let call = |shown: &mut String, original: &mut String| {
+            if translated { name_translated(shown, original, &c.title) } else { name_in_english(shown, original, &c.title, may_be) }
+        };
         let artist = c.artist.as_ref().map(|a| self.know_artist(a)).unwrap_or_default();
         let (kind, id) = split(&c.key);
         let id = id.to_owned();
@@ -224,7 +304,8 @@ impl Library {
         match kind {
             "artist" => {
                 let mut a = self.artist(&id).cloned().unwrap_or_default();
-                (a.id, a.name) = (id, c.title.clone());
+                a.id = id;
+                call(&mut a.name, &mut a.original);
                 if a.art.is_empty() {
                     a.art = c.art;
                 }
@@ -237,7 +318,8 @@ impl Library {
                 let mut a = self.album(&id).cloned().unwrap_or_default();
                 let year = c.subtitle.rsplit('•').next().map(str::trim).filter(|y| y.len() == 4 && y.bytes().all(|b| b.is_ascii_digit()));
                 (a.year, a.subtitle) = (year.unwrap_or(&a.year).to_owned(), c.subtitle.clone());
-                (a.id, a.title, a.art) = (id, c.title.clone(), c.art);
+                (a.id, a.art) = (id, c.art);
+                call(&mut a.title, &mut a.original);
                 if a.artist.is_empty() {
                     a.artist = artist;
                 }
@@ -246,9 +328,9 @@ impl Library {
             _ => {
                 let mut p = self.playlist(&id).cloned().unwrap_or_default();
                 if p.author.is_empty() {
-                    p.author = c.artist.as_ref().map_or_else(|| line("Playlist"), |a| a.name.clone());
+                    p.author = c.artist.as_ref().map_or_else(|| line(tr("Playlist")), |a| a.name.clone());
                 }
-                p.subtitle = line("Playlist");
+                p.subtitle = line(tr("Playlist"));
                 (p.id, p.title) = (id, c.title.clone());
                 if !c.art.is_empty() {
                     p.art = c.art;
@@ -258,10 +340,10 @@ impl Library {
         }
         c.key
     }
-    fn put_entry(&mut self, e: Entry) -> String {
+    fn put_entry(&mut self, e: Entry, translated: bool) -> String {
         match e {
             Entry::Track(t) => format!("song:{}", self.put_track(t)),
-            Entry::Card(c) => self.put_card(c),
+            Entry::Card(c) => self.put_card_from(c, translated),
         }
     }
     /// What opens a target: a page of its own kind, or one made of shelves.
@@ -270,7 +352,7 @@ impl Library {
         self.titles.insert(format!("@{key}"), title.to_owned());
         key
     }
-    fn put_section(&mut self, s: Section) -> mock::Section {
+    fn put_section(&mut self, s: Section, translated: bool) -> mock::Section {
         mock::Section {
             layout: match s.layout {
                 Layout::Songs => "songs",
@@ -283,7 +365,7 @@ impl Library {
             target: s.more.map(|t| self.put_target(&t, &s.title)).unwrap_or_default(),
             targets: s.buttons.iter().map(|(name, t)| self.put_target(t, name)).collect(),
             buttons: s.buttons.into_iter().map(|b| b.0).collect(),
-            items: s.entries.into_iter().map(|e| self.put_entry(e)).collect(),
+            items: s.entries.into_iter().map(|e| self.put_entry(e, translated)).collect(),
             title: s.title,
             subtitle: s.subtitle,
             art: s.art,
@@ -299,7 +381,7 @@ impl Library {
         let shelf = sections.iter().position(is_mix).map(|i| sections.remove(i));
         let mut mix = shelf.and_then(|s| self.item(s.items.first()?)).map(|i| (i.key, i.art));
         if let (None, Some(key)) = (&mix, h.mix) {
-            self.put_card(Card { key: key.clone(), title: "Personal mix".into(), ..Default::default() });
+            self.put_card(Card { key: key.clone(), title: tr("Personal mix").into(), ..Default::default() });
             mix = Some((key, String::new()));
         }
         mock::ProfileHead { name: h.title, about: h.subtitle, description: h.description, art: h.art, banner: h.banner, mix }
@@ -339,8 +421,9 @@ impl Library {
             if first {
                 a.tracks.clear();
                 a.artist = artist.unwrap_or(a.artist);
-                pick(&h.title, &mut a.title);
+                name_in_english(&mut a.title, &mut a.original, &h.title, self.translated);
                 pick(&h.art, &mut a.art);
+                pick(h.subtitle.split('•').next().unwrap_or("").trim(), &mut a.kind);
                 pick(h.subtitle.split('•').map(str::trim).find(|y| y.len() == 4 && y.bytes().all(|b| b.is_ascii_digit())).unwrap_or(""), &mut a.year);
             }
             a.tracks.extend(tracks.iter().cloned());
@@ -375,6 +458,7 @@ impl Sakura {
         let signed_in = account.signed_in();
         let client = Arc::new(Client::new(account));
         client.keep_in(&folder);
+        client.keep_site(&cache);
         let streams = Arc::new(Streams::new(client.clone(), Some(cache.clone())));
         let (poke, mut pokes) = mpsc::unbounded();
         let player = Player::new(client.clone(), streams.clone(), move || _ = poke.unbounded_send(()));
@@ -462,6 +546,8 @@ impl Sakura {
             self.restore(s);
         }
         live.client.set_logging(self.settings.error_log);
+        live.client.set_language(&self.settings.language);
+        self.lib.translated = !self.settings.language.is_empty();
         self.live = Some(live);
         self.electron = engine::electron::folder();
         self.gate = (!signed_in).then_some(if self.gate_accepted { Gate::SignIn } else { Gate::Disclaimer });
@@ -484,7 +570,7 @@ impl Sakura {
         s.artists.into_iter().for_each(|t| lib.artists.put(t));
         s.albums.into_iter().for_each(|t| lib.albums.put(t));
         s.playlists.into_iter().for_each(|t| lib.playlists.put(t));
-        (lib.pins, lib.sidebar, lib.folders) = (s.pins, s.sidebar, s.folders);
+        (lib.pins, lib.sidebar, lib.folders, lib.profile) = (s.pins, s.sidebar, s.folders, s.profile);
         if !s.channels.is_empty() {
             lib.channels = s.channels;
             self.channel = s.channel.min(lib.channels.len() - 1);
@@ -584,6 +670,7 @@ impl Sakura {
             channels: lib.channels.clone(),
             channel_ids: live.channels.clone(),
             channel: self.channel,
+            profile: lib.profile.clone(),
             artists: artists.into_iter().filter_map(|a| lib.artist(a)).map(|a| mock::Artist { description: String::new(), ..a.clone() }).collect(),
             playlists: playlists.into_iter().filter_map(|p| lib.playlist(p)).map(|p| mock::Playlist { tracks: vec![], entries: vec![], ..p.clone() }).collect(),
             tracks,
@@ -731,10 +818,7 @@ impl Sakura {
             Page::Album(id) => self.load_collection("album", &id, cx),
             Page::Playlist(id) => self.load_collection("playlist", &id, cx),
             Page::Artist(id) => self.load_shelves(key, Target { id, ..Default::default() }, cx),
-            Page::Home => {
-                let filter = self.home_filter.and_then(|i| self.live.as_ref()?.filters.get(i).cloned());
-                self.load_shelves(key, filter.unwrap_or_else(|| Target { id: "FEmusic_home".into(), ..Default::default() }), cx);
-            }
+            Page::Home => self.load_home(self.home_filter, cx),
             Page::Profile => self.load_shelves(key, Target::default(), cx),
             Page::Explore => self.load_shelves(key, Target { id: "FEmusic_explore".into(), ..Default::default() }, cx),
             _ => {
@@ -745,20 +829,60 @@ impl Sakura {
         }
     }
 
+    fn load_home(&mut self, filter: Option<usize>, cx: &mut Cx) {
+        let target = filter.and_then(|i| self.live.as_ref()?.filters.get(i).cloned());
+        self.load_shelves(home_key(filter), target.unwrap_or_else(|| Target { id: "FEmusic_home".into(), ..Default::default() }), cx);
+    }
+    /// The pointer came to one of Home's chips, or left it. Its shelves are asked for once it rests there, as it is
+    /// likely to be pressed.
+    pub fn over_chip(&mut self, chip: usize, over: bool, cx: &mut Cx) {
+        if !over {
+            self.chip_over.take_if(|c| *c == chip);
+            return;
+        }
+        self.chip_over = Some(chip);
+        cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(Duration::from_millis(80)).await;
+            this.update(cx, |this, cx| {
+                let known = this.live.as_ref().is_some_and(|l| chip < l.filters.len());
+                if this.chip_over == Some(chip) && known {
+                    this.load_home(Some(chip), cx);
+                }
+            })
+            .ok();
+        })
+        .detach();
+    }
+    /// A chip was pressed. What failed to load ahead of that is asked for again.
+    pub fn choose_chip(&mut self, chip: Option<usize>) {
+        self.home_filter = chip;
+        if let Some(live) = &mut self.live {
+            let key = home_key(chip);
+            if matches!(live.loads.get(&key), Some(Load::Failed(_))) {
+                live.loads.remove(&key);
+            }
+        }
+    }
+
     fn load_shelves(&mut self, key: String, target: Target, cx: &mut Cx) {
         if !self.begin(&key) {
             return;
         }
         let ask = target.clone();
+        let language = self.settings.language.clone();
         self.ask(
             cx,
             move |c| if ask.id.is_empty() { c.profile() } else { c.page(&ask) },
             move |this, answer, _| {
+                // Another language was chosen in the meantime, and the page asked for again. Artists have only one.
+                if this.settings.language != language && !(key == "profile" || key.starts_with("artist:")) {
+                    return;
+                }
                 let page = match answer {
                     Ok(p) => Arc::unwrap_or_clone(p),
                     Err(e) => return this.finish(&key, Some(e.to_string())),
                 };
-                let mut sections: Vec<_> = page.sections.into_iter().map(|s| this.lib.put_section(s)).collect();
+                let mut sections: Vec<_> = page.sections.into_iter().map(|s| this.lib.put_section(s, page.translated)).collect();
                 if key == "profile" {
                     this.lib.profile = Some(this.lib.profile_head(page.header.clone().unwrap_or_default(), &mut sections));
                 }
@@ -783,7 +907,7 @@ impl Sakura {
                             if let Some(id) = key.strip_prefix("artist:") {
                                 let mut a = this.lib.artist(id).cloned().unwrap_or_default();
                                 a.id = id.to_owned();
-                                a.name = h.title;
+                                name_in_english(&mut a.name, &mut a.original, &h.title, this.lib.translated);
                                 (a.subtitle, a.description) = (h.subtitle, h.description);
                                 let cover = if h.art.is_empty() { h.banner.clone() } else { h.art };
                                 if a.art.is_empty() {
@@ -800,6 +924,26 @@ impl Sakura {
                 this.start_pending(&key);
             },
         );
+    }
+
+    /// Has YouTube word its pages in the language of the settings, and asks again for those it already sent.
+    pub fn follow_language(&mut self) {
+        let Some(live) = &mut self.live else { return };
+        live.client.set_language(&self.settings.language);
+        let worded = |k: &str| k.starts_with("home") || k == "explore" || k.starts_with('@');
+        // Lists that are still loading go on as they are.
+        live.loads.retain(|k, l| !(worded(k) || k.starts_with("playlist:VLRDCLAK") && matches!(l, Load::Done)));
+        // Answers on their way in the old language are told by this.
+        live.arrived.iter_mut().filter(|a| worded(a.0)).for_each(|a| *a.1 += 1);
+        live.home_next.clear();
+        live.filters.clear();
+        self.home_filter = None;
+        self.lib.home.clear();
+        self.lib.explore.clear();
+        self.lib.filters.clear();
+        self.lib.pages.retain(|k, _| !worded(k));
+        self.lib.forget_translations();
+        self.lib.translated = !self.settings.language.is_empty();
     }
 
     /// Home's chips, as its first feed lists them. Usually the same ones again.
@@ -888,9 +1032,9 @@ impl Sakura {
     }
     pub fn queue_up(&mut self, tracks: Vec<String>) {
         match tracks.len() {
-            0 => return self.notice("No playable songs found."),
-            1 => self.notice("Added to queue"),
-            n => self.notice(format!("Added {n} songs to queue")),
+            0 => return self.notice(tr("No playable songs found.")),
+            1 => self.notice(tr("Added to queue")),
+            n => self.notice(many("Added {n} songs to queue", n)),
         }
         self.queue.add(tracks, false);
     }
@@ -910,14 +1054,14 @@ impl Sakura {
         self.load_collection(if kind == "album" { "album" } else { "playlist" }, id, cx);
     }
 
-    /// Home goes on as its end comes near.
+    /// Home goes on well before its end comes near: an answer has only three shelves, and their covers take a while too.
     fn tick_scroll(&mut self, cx: &mut Cx) {
         if self.page != Page::Home || self.gate.is_some() {
             return;
         }
         let handle = self.scroll("main");
         let left = f32::from(handle.max_offset().y).abs() + f32::from(handle.offset().y);
-        if left > f32::from(handle.bounds().size.height) * 1.5 {
+        if left > f32::from(handle.bounds().size.height) * 4. {
             return;
         }
         let key = home_key(self.home_filter);
@@ -937,7 +1081,7 @@ impl Sakura {
                 if this.arrival(&key) != arrival {
                     return;
                 }
-                let more: Vec<_> = page.sections.into_iter().map(|s| this.lib.put_section(s)).collect();
+                let more: Vec<_> = page.sections.into_iter().map(|s| this.lib.put_section(s, page.translated)).collect();
                 // Shelves are told apart by title, so a repeated one is left out.
                 let feed = if key == "home" { &mut this.lib.home } else { this.lib.pages.entry(key.clone()).or_default() };
                 for s in more {
@@ -1286,12 +1430,12 @@ impl Sakura {
         if (self.settings.lyrics || shown) && (self.playing || shown) && self.begin(&key) {
             let (ask, on_video, id) = (song.clone(), id != song, id.clone());
             let song = self.lib.track(&song).cloned().unwrap_or_default();
-            let artist = song.artists.first().and_then(|a| self.lib.artist(a)).map(|a| a.name.clone()).unwrap_or_default();
-            let album = self.lib.album(&song.album).map(|a| a.title.clone()).unwrap_or_default();
+            let (title, artists, album) = self.lib.original_names(&song);
+            let artist = artists.into_iter().next().unwrap_or_default();
             self.ask(
                 cx,
                 move |c| {
-                    let song = engine::lyrics::Song { title: &song.title, artist: &artist, album: &album, seconds: song.seconds };
+                    let song = engine::lyrics::Song { title: &title, artist: &artist, album: &album, seconds: song.seconds };
                     if on_video { c.video_lyrics(&ask, &song, length) } else { c.song_lyrics(&ask, &song) }
                 },
                 move |this, answer, _| {
@@ -1395,7 +1539,7 @@ impl Sakura {
     /// Queues an edit for YouTube Music. `false`, with a notice, when nobody is signed in.
     pub fn edit(&mut self, edit: Edit) -> bool {
         if !self.signed_in() {
-            self.notice("Sign in to change playlists.");
+            self.notice(tr("Sign in to change playlists."));
             return false;
         }
         if let Some(live) = &mut self.live {
@@ -1470,6 +1614,9 @@ impl Sakura {
 
     /// The account's playlists, fitted into the sidebar's own order and folders.
     pub fn load_library(&mut self, cx: &mut Cx) {
+        if let Some(live) = &mut self.live {
+            live.loads.insert(LIBRARY.into(), Load::Busy);
+        }
         self.ask(
             cx,
             |c| {
@@ -1479,6 +1626,9 @@ impl Sakura {
                 })
             },
             |this, answer, _| {
+                if let Some(live) = &mut this.live {
+                    live.loads.insert(LIBRARY.into(), Load::Done);
+                }
                 let ((cards, extra), own) = match answer {
                     Ok(a) => a,
                     Err(e) => return this.fail("load", e.to_string()),
@@ -1558,7 +1708,7 @@ impl Sakura {
                         this.gate = Some(Gate::SignIn);
                         match other {
                             Err(why) => this.fail("sign-in", why),
-                            _ => this.notice("Sign-in was not finished."),
+                            _ => this.notice(tr("Sign-in was not finished.")),
                         }
                     }
                 }
@@ -1643,7 +1793,7 @@ impl Sakura {
         client.set_account(Account { channel: list[at].page_id.clone(), ..account });
         self.take_channels(list, at);
         if !store::save_account(&folder, &client.account()) {
-            self.notice("This sign-in lasts until you quit: the system has no safe place to keep it.");
+            self.notice(tr("This sign-in lasts until you quit: the system has no safe place to keep it."));
         }
     }
     /// Acts as another of the account's channels, each with its own library.
@@ -1654,7 +1804,7 @@ impl Sakura {
         let (client, folder) = (live.client.clone(), live.folder.clone());
         self.use_account(Account { channel: page_id, ..client.account() });
         if !store::save_account(&folder, &client.account()) {
-            self.notice("This sign-in lasts until you quit: the system has no safe place to keep it.");
+            self.notice(tr("This sign-in lasts until you quit: the system has no safe place to keep it."));
         }
         self.lib.account = self.lib.channels[at].clone();
         // The old channel's playlists are not this one's. Right after signing in there are only folders taken over from
@@ -1707,7 +1857,7 @@ impl Sakura {
     }
     /// Lets the user choose a picture for the playlist in the open dialog.
     pub fn choose_cover(&mut self, cx: &mut Cx) {
-        let options = gpui::PathPromptOptions { files: true, directories: false, multiple: false, prompt: Some("Choose".into()) };
+        let options = gpui::PathPromptOptions { files: true, directories: false, multiple: false, prompt: Some(tr("Choose").into()) };
         let answer = cx.prompt_for_paths(options);
         let dialog = self.dialog.clone();
         cx.spawn(async move |this, cx| {
@@ -1732,12 +1882,12 @@ impl Sakura {
     }
     fn take_cover(&mut self, file: Vec<u8>) {
         if engine::client::picture_kind(&file).is_none() {
-            return self.notice("Choose a JPG or PNG image.");
+            return self.notice(tr("Choose a JPG or PNG image."));
         }
-        let Some(live) = &self.live else { return self.notice("Sign in to change playlist art.") };
+        let Some(live) = &self.live else { return self.notice(tr("Sign in to change playlist art.")) };
         match covers::keep(&live.cache, &file) {
             Some(art) => self.cover = Some(Cover { art, file: Arc::new(file) }),
-            None => self.notice("That image could not be read. Try another file."),
+            None => self.notice(tr("That image could not be read. Try another file.")),
         }
     }
 
@@ -1754,18 +1904,19 @@ impl Sakura {
             live.client.forget();
             live.count_stored();
         }
-        self.notice("Cache cleared.");
+        self.notice(tr("Cache cleared."));
     }
     pub fn clear_everything(&mut self, cx: &mut Cx) {
-        let Some(live) = &mut self.live else { return self.notice("Nothing is stored yet, so there is nothing to clear.") };
+        let Some(live) = &mut self.live else { return self.notice(tr("Nothing is stored yet, so there is nothing to clear.")) };
         if live.clear_armed.take().is_none_or(|at| at.elapsed() > Duration::from_secs(6)) {
             live.clear_armed = Some(Instant::now());
-            return self.notice("This signs you out and erases settings, pins and folders. Press again to confirm.");
+            return self.notice(tr("This signs you out and erases settings, pins and folders. Press again to confirm."));
         }
         self.clear_cache();
         self.clear_lastfm();
         self.settings = Settings::default();
         self.follow_log();
+        self.follow_language();
         self.gate_accepted = false;
         self.sign_out(cx);
         self.gate = Some(Gate::Disclaimer);
@@ -1823,9 +1974,39 @@ mod tests {
         };
         lib.put_track(full);
         lib.put_track(track("a"));
+        lib.put_track(engine::model::Track { artists: vec![Link { name: "One".into(), id: None }], ..track("a") });
         let t = lib.track("a").unwrap();
+        assert_eq!(t.artists, ["UC1"]);
         assert_eq!((lib.artists_of(t).as_str(), t.album.as_str(), t.seconds, t.art.as_str()), ("One", "MPR1", 100., "https://a"));
         assert_eq!(lib.album("MPR1").unwrap().title, "Record");
+    }
+
+    #[test]
+    fn translated_names_are_only_for_show() {
+        let mut lib = Library { translated: true, ..Default::default() };
+        let song = engine::model::Track {
+            artists: vec![Link { name: "Kenshi Yonezu".into(), id: Some("UC1".into()) }],
+            album: Some(Link { name: "Paprika".into(), id: Some("MPR1".into()) }),
+            ..track("a")
+        };
+        let cards = [("artist:UC1", "米津玄師"), ("album:MPR1", "パプリカ")].map(|(key, title)| Card { key: key.into(), title: title.into(), ..Default::default() });
+        let names = |lib: &Library| {
+            let t = lib.track("a").unwrap();
+            let (title, artists, album) = lib.original_names(t);
+            ([t.title.clone(), lib.artists_of(t), lib.album("MPR1").unwrap().title.clone()], [title, artists.join(", "), album])
+        };
+        let (theirs, ours) = (["A", "Kenshi Yonezu", "Paprika"].map(String::from), ["ア", "米津玄師", "パプリカ"].map(String::from));
+        // A translated page before the song is known, one with the song on it, and then the song from elsewhere.
+        cards.iter().cloned().for_each(|c| _ = lib.put_card_from(c, true));
+        lib.put_track(song.clone());
+        assert_eq!(names(&lib), (["A", "米津玄師", "パプリカ"].map(String::from), theirs.clone()));
+        let shown = engine::model::Names { title: "ア".into(), artists: vec![Link { name: "米津玄師".into(), id: Some("UC1".into()) }], album: None };
+        lib.put_track(engine::model::Track { translated: Some(Box::new(shown)), ..song.clone() });
+        lib.put_track(song);
+        cards.into_iter().for_each(|c| _ = lib.put_card_from(c, true));
+        assert_eq!(names(&lib), (ours, theirs.clone()));
+        lib.forget_translations();
+        assert_eq!(names(&lib), (theirs.clone(), theirs));
     }
 
     #[test]

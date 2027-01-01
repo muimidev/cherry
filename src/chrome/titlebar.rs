@@ -7,6 +7,7 @@ use crate::shell::BAR_H;
 use crate::state::*;
 use crate::theme::{hex, t};
 use crate::ui::*;
+use crate::words::tr;
 use gpui::prelude::*;
 use gpui::*;
 use std::cell::Cell;
@@ -32,10 +33,10 @@ impl Sakura {
         let item = |key: String| self.lib.item(&key).map_or_else(|| plain(""), |i| Heading { title: i.title, art: Some((i.art, i.round)) });
         match &self.page {
             Page::Home => plain(&self.greeting),
-            Page::Explore => plain("Explore"),
-            Page::Library => plain("Library"),
-            Page::Settings => plain("Settings"),
-            Page::About => plain("About Cherry"),
+            Page::Explore => plain(tr("Explore")),
+            Page::Library => plain(tr("Library")),
+            Page::Settings => plain(tr("Settings")),
+            Page::About => plain(tr("About Cherry")),
             Page::Browse(title) => plain(self.browse_title(title)),
             Page::Profile => {
                 let c = &self.lib.channels[self.channel];
@@ -108,7 +109,7 @@ impl Sakura {
                     nav_button("menu", 32., ph("list", 18.))
                         .text_color(white)
                         .occlude()
-                        .tooltip(tip(if self.drawer { "Close menu" } else { "Open menu" }))
+                        .tooltip(tip(if self.drawer { tr("Close menu") } else { tr("Open menu") }))
                         .on_click(act(cx, |s, _, _| s.drawer = !s.drawer)),
                 );
             }
@@ -131,7 +132,7 @@ impl Sakura {
                         nav_button("search", 32., phx("magnifying-glass", 16., self.search_open))
                             .occlude()
                             .text_color(if self.search_open { white } else { th.z(300) })
-                            .tooltip(tip("Search"))
+                            .tooltip(tip(tr("Search")))
                             .on_click(act(cx, |s, w, cx| s.open_search(w, cx))),
                     )
                     .child(
@@ -141,8 +142,8 @@ impl Sakura {
                             .rounded_full()
                             .bg(fill)
                             .occlude()
-                            .child(nav("home", "Home", "house", self.page == Page::Home).on_click(act(cx, |s, _, _| s.go(Page::Home))))
-                            .child(nav("explore", "Explore", "compass", self.page == Page::Explore).on_click(act(cx, |s, _, _| s.go(Page::Explore)))),
+                            .child(nav("home", tr("Home"), "house", self.page == Page::Home).on_click(act(cx, |s, _, _| s.go(Page::Home))))
+                            .child(nav("explore", tr("Explore"), "compass", self.page == Page::Explore).on_click(act(cx, |s, _, _| s.go(Page::Explore)))),
                     );
             }
             let can = self.can_back();
@@ -152,7 +153,7 @@ impl Sakura {
                 .size(u(32.))
                 .rounded_full()
                 .text_color(white)
-                .tooltip(tip("Back"))
+                .tooltip(tip(tr("Back")))
                 .child(svg().path("brand/back.svg").size(u(18.)).text_color(white))
                 .when(!can, |d| d.opacity(0.4))
                 .when(can, |d| d.cursor_pointer().glow(move |s| s.bg(fill_hover)).on_click(act(cx, |s, _, _| s.back())));
@@ -200,11 +201,11 @@ impl Sakura {
                 let (k1, k2) = (key.clone(), key.clone());
                 let mut actions = row().flex_none().gap(u(6.)).occlude();
                 actions = actions
-                    .child(nav_button("bar-play", 32., phf("play", 16.)).text_color(white).tooltip(tip("Play")).on_click(act(cx, move |s, _, _| s.play_key(&k1, false))))
+                    .child(nav_button("bar-play", 32., phf("play", 16.)).text_color(white).tooltip(tip(tr("Play"))).on_click(act(cx, move |s, _, _| s.play_key(&k1, false))))
                     .child(
                         nav_button("bar-shuffle", 32., ph("shuffle", 16.))
                             .when(self.shuffle, |d| d.text_color(th.accent2()))
-                            .tooltip(tip("Shuffle play"))
+                            .tooltip(tip(tr("Shuffle play")))
                             .on_click(act(cx, move |s, _, _| s.play_key(&k2, true))),
                     );
                 let (kind, id) = split(&key);
@@ -218,12 +219,12 @@ impl Sakura {
                             this.menu = Some(crate::app::Menu { at: e.position(), key: key.clone(), playlist: None });
                             cx.notify();
                         });
-                        nav_button("bar-more", 32., ph("dots-three", 16.)).tooltip(tip("Playlist actions")).on_click(open)
+                        nav_button("bar-more", 32., ph("dots-three", 16.)).tooltip(tip(tr("Playlist actions"))).on_click(open)
                     } else {
                         let saved = self.is_saved(&id);
                         nav_button("bar-save", 32., phx("bookmark-simple", 16., saved))
                             .when(saved, |d| d.text_color(th.accent2()))
-                            .tooltip(tip(if saved { "Remove from library" } else { "Save to library" }))
+                            .tooltip(tip(if saved { tr("Remove from library") } else { tr("Save to library") }))
                             .on_click(act(cx, move |s, _, _| s.toggle_saved(&id)))
                     });
                 }
@@ -244,7 +245,7 @@ impl Sakura {
                         })),
                     )
                     .occlude()
-                    .tooltip(tip(if shown { "Hide queue" } else { "Show queue" }))
+                    .tooltip(tip(if shown { tr("Hide queue") } else { tr("Show queue") }))
                     .on_click(act(cx, move |s, _, _| s.settings.queue_hidden = shown)),
                 );
             }
@@ -289,9 +290,9 @@ impl Sakura {
             .rounded_full()
             .bg(th.glass())
             .occlude()
-            .child(tab(if self.video { "Video" } else { "Art" }, Panel::Art))
-            .child(tab("Queue", Panel::Queue))
-            .child(tab("Lyrics", Panel::Lyrics))
+            .child(tab(if self.video { tr("Video") } else { tr("Art") }, Panel::Art))
+            .child(tab(tr("Queue"), Panel::Queue))
+            .child(tab(tr("Lyrics"), Panel::Lyrics))
     }
 
     /// Whether the window's buttons are ours to draw. Some Linux desktops put their own frame around every window.
@@ -367,10 +368,10 @@ impl Sakura {
         let close = which == WindowButton::Close;
         // Windows acts on the caption areas itself; the clicks are for Linux.
         let (name, sign, area) = match which {
-            WindowButton::Minimize => ("Minimize", "minimize", WindowControlArea::Min),
-            WindowButton::Maximize if maximized => ("Restore", "restore", WindowControlArea::Max),
-            WindowButton::Maximize => ("Maximize", "maximize", WindowControlArea::Max),
-            WindowButton::Close => ("Close", "close", WindowControlArea::Close),
+            WindowButton::Minimize => (tr("Minimize"), "minimize", WindowControlArea::Min),
+            WindowButton::Maximize if maximized => (tr("Restore"), "restore", WindowControlArea::Max),
+            WindowButton::Maximize => (tr("Maximize"), "maximize", WindowControlArea::Max),
+            WindowButton::Close => (tr("Close"), "close", WindowControlArea::Close),
         };
         let click = act(cx, move |s, w, _| match which {
             WindowButton::Minimize => w.minimize_window(),

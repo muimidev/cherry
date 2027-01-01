@@ -145,7 +145,43 @@ pub struct Settings {
     pub save_in: String,
     /// Problems are written down, and what happens to the sign-in.
     pub error_log: bool,
+    /// What YouTube words Home, Explore and its own playlists in: one of `LANGUAGES`, or empty for English.
+    pub language: String,
+    /// What Cherry itself speaks: one of `words::LANGUAGES`, or empty for English.
+    pub speaks: String,
 }
+
+/// The languages to choose from, by YouTube's codes.
+pub const LANGUAGES: [(&str, &str); 28] = [
+    ("", "English"),
+    ("id", "Bahasa Indonesia"),
+    ("cs", "Čeština"),
+    ("da", "Dansk"),
+    ("de", "Deutsch"),
+    ("es", "Español (España)"),
+    ("es-419", "Español (Latinoamérica)"),
+    ("fr", "Français"),
+    ("it", "Italiano"),
+    ("hu", "Magyar"),
+    ("nl", "Nederlands"),
+    ("no", "Norsk"),
+    ("pl", "Polski"),
+    ("pt-BR", "Português (Brasil)"),
+    ("pt", "Português (Portugal)"),
+    ("ro", "Română"),
+    ("fi", "Suomi"),
+    ("sv", "Svenska"),
+    ("vi", "Tiếng Việt"),
+    ("tr", "Türkçe"),
+    ("el", "Ελληνικά"),
+    ("ru", "Русский"),
+    ("uk", "Українська"),
+    ("ja", "日本語"),
+    ("zh-CN", "简体中文"),
+    ("zh-TW", "繁體中文（台灣）"),
+    ("zh-HK", "繁體中文（香港）"),
+    ("ko", "한국어"),
+];
 
 impl Default for Settings {
     fn default() -> Self {
@@ -180,6 +216,8 @@ impl Default for Settings {
             video_playlists: false,
             save_in: String::new(),
             error_log: false,
+            language: String::new(),
+            speaks: String::new(),
         }
     }
 }

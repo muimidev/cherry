@@ -1,4 +1,5 @@
 //! Previous, play and next under the window's taskbar preview (Windows).
+use crate::words::tr;
 use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
@@ -92,9 +93,9 @@ impl Inner {
     fn buttons(&self) -> [THUMBBUTTON; 3] {
         let (enabled, playing) = self.state.get();
         let [prev, play, pause, next] = self.icons;
-        let middle = if playing { (pause, "Pause") } else { (play, "Play") };
+        let middle = if playing { (pause, tr("Pause")) } else { (play, tr("Play")) };
         let mut id = 0;
-        [(prev, "Previous"), middle, (next, "Next")].map(|(icon, tip)| {
+        [(prev, tr("Previous")), middle, (next, tr("Next"))].map(|(icon, tip)| {
             let mut b =
                 THUMBBUTTON { dwMask: THB_ICON | THB_TOOLTIP | THB_FLAGS, iId: id, hIcon: icon, dwFlags: if enabled { THBF_ENABLED } else { THBF_DISABLED }, ..Default::default() };
             for (to, c) in b.szTip.iter_mut().zip(tip.encode_utf16()) {

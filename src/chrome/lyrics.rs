@@ -7,6 +7,7 @@ use crate::motion::*;
 use crate::state::Panel;
 use crate::theme::t;
 use crate::ui::*;
+use crate::words::tr;
 use engine::romaji::Reading;
 use gpui::prelude::*;
 use gpui::*;
@@ -41,18 +42,19 @@ fn pieces_sung(read: &Reading, words: &[(&str, f32)]) -> Option<Vec<f32>> {
 }
 
 /// Romaji under each word, like furigana below the line, or with `swap` the word under its romaji. A word and its romaji fill with `lit` as one, up to the
-/// same line across both: `sung` says how far.
-fn ruby(read: &Reading, size: f32, color: Hsla, sung: Vec<f32>, lit: Hsla, fade: &Fade, swap: bool) -> Div {
+/// same line across both: `sung` says how far. `left` starts both at the same edge, so that a line begins where the others do.
+#[allow(clippy::too_many_arguments)]
+fn ruby(read: &Reading, size: f32, color: Hsla, sung: Vec<f32>, lit: Hsla, fade: &Fade, swap: bool, left: bool) -> Div {
     let pieces =
         read.pieces.iter().zip(sung).map(move |((text, romaji, space), k)| {
             let (large, small) = if swap && !romaji.is_empty() { (romaji, text) } else { (text, romaji) };
-            // Both are as wide as the wider one, with the letters in the middle.
+            // Both are as wide as the wider one.
             let part = |s: &String| Sung::new(s.clone(), color).across(k, lit).fading(fade);
-            col().text_center().when(*space, |d| d.mr(u(size * 0.3))).child(part(large)).when(!romaji.is_empty(), |d| {
+            col().when(!left, |d| d.text_center()).when(*space, |d| d.mr(u(size * 0.3))).child(part(large)).when(!romaji.is_empty(), |d| {
                 d.child(div().text_size(u(size * 0.45)).line_height(u(size * 0.675)).font_weight(FontWeight::SEMIBOLD).opacity(0.7).child(part(small)))
             })
         });
-    div().flex().flex_wrap().justify_center().children(pieces)
+    div().flex().flex_wrap().when(!left, |d| d.justify_center()).children(pieces)
 }
 
 impl Sakura {
@@ -78,7 +80,7 @@ impl Sakura {
         let text = if lines.iter().any(|x| x.t.is_finite()) {
             at.map(|i| lines[i].text.clone()).filter(|s| !s.is_empty()).unwrap_or_else(|| "♪".into())
         } else {
-            "Timing unavailable, Open Lyrics".into()
+            tr("Timing unavailable, Open Lyrics").into()
         };
         let open = act(cx, |s, _, _| {
             s.pick_panel(Panel::Lyrics);
@@ -100,7 +102,7 @@ impl Sakura {
                 .shadow(drop_shadow(8., 20., 0.25))
                 .child(phf("microphone-stage", 16.).text_color(th.accent()))
                 .child(div().min_w_0().overflow_hidden().child(fly_in(div().truncate().child(text), id, 4., 160)))
-                .tooltip(tip("Expand lyrics"))
+                .tooltip(tip(tr("Expand lyrics")))
                 .on_click(open)
                 .into_any_element(),
         )
@@ -136,21 +138,21 @@ impl Sakura {
         Fade { list: self.scroll(key), reach: self.px(if compact { 72. } else { 120. }) }
     }
 
-    /// `compact` is the queue sidebar's narrow version.
-    pub fn lyrics_view(&self, key: &'static str, compact: bool, window: &Window, cx: &Cx) -> AnyElement {
+    /// `compact` is the queue sidebar's narrow version. `left` is for lyrics beside something else; alone on the page they are centred.
+    pub fn lyrics_view(&self, key: &'static str, compact: bool, left: bool, window: &Window, cx: &Cx) -> AnyElement {
         let th = t();
         let Some(lines) = self.lyrics() else {
             let id = self.lyrics_id().unwrap_or_default();
             let note = centre().id("lyrics-note").flex_1().px(u(16.)).text_size(u(12.)).text_color(th.z(400));
             return match self.load_state(&format!("lyrics:{id}")) {
-                Some(Load::Busy) => note.child("Loading lyrics…").into_any_element(),
+                Some(Load::Busy) => note.child(tr("Loading lyrics…")).into_any_element(),
                 Some(Load::Failed(_)) => note
                     .cursor_pointer()
                     .glow(|s| s.text_color(th.white(1.)))
-                    .child("Couldn’t load lyrics · Retry")
+                    .child(tr("Couldn’t load lyrics · Retry"))
                     .on_click(act(cx, |s, _, _| s.retry_lyrics()))
                     .into_any_element(),
-                _ => note.child("Lyrics aren’t available for this track.").into_any_element(),
+                _ => note.child(tr("Lyrics aren’t available for this track.")).into_any_element(),
             };
         };
         let active = self.lyric_at();
@@ -171,8 +173,8 @@ impl Sakura {
             .size_full()
             .overflow_y_hidden()
             .track_scroll(&self.scroll(key))
-            .px(u(if compact { 12. } else { 24. }))
-            .text_center()
+            .px(u(if compact { 8. } else { 24. }))
+            .when(!left, |d| d.text_center())
             .on_scroll(cx.listener(move |this, e: &ScrollEvent, _, cx| {
                 this.lyrics_held = Some(Instant::now());
                 this.wheel(key, e);
@@ -205,7 +207,7 @@ impl Sakura {
             });
             let alone = pieces.is_none();
             let label: AnyElement = match pieces {
-                Some((read, sung)) => ruby(read, size, if on { th.z(200) } else { color }, sung, th.accent(), &fade, swap).into_any_element(),
+                Some((read, sung)) => ruby(read, size, if on { th.z(200) } else { color }, sung, th.accent(), &fade, swap, left).into_any_element(),
                 _ if let Some(r) = read.filter(|_| swap) => {
                     let line = sung(r.line.clone().into(), if on { th.z(200) } else { color });
                     if on { line.filled(part, th.accent()) } else { line }.into_any_element()
@@ -234,7 +236,7 @@ impl Sakura {
                     .font_weight(FontWeight::BOLD)
                     .text_color(color)
                     .cursor_pointer()
-                    .when(untimed && i == 0, |d| d.child(div().mb(u(20.)).text_size(u(12.)).line_height(u(18.)).child(sung("Lyrics · Timing unavailable".into(), th.z(400)))))
+                    .when(untimed && i == 0, |d| d.child(div().mb(u(20.)).text_size(u(12.)).line_height(u(18.)).child(sung(tr("Lyrics · Timing unavailable").into(), th.z(400)))))
                     .child(label)
                     .children(below)
                     .on_click(act(cx, move |s, _, _| {
@@ -246,7 +248,7 @@ impl Sakura {
             );
         }
         let from = self.lyrics_id().and_then(|id| self.lib.lyrics_from.get(&id)).cloned().unwrap_or_else(|| "Made-up lyrics".into());
-        let list = list.child(div().mt(u(32.)).text_size(u(10.)).child(sung(from.into(), th.z(400)))).child(div().h(u(edge)));
+        let list = list.child(div().mt(u(32.)).px(u(8.)).text_size(u(10.)).child(sung(from.into(), th.z(400)))).child(div().h(u(edge)));
         div().flex_1().min_h_0().w_full().child(list).into_any_element()
     }
 }

@@ -72,6 +72,10 @@ pub fn begin_frame() {
     FRAME.set(frame + 1);
     BUSY.set(false);
 }
+/// The number of the frame being built.
+pub fn frame() -> u64 {
+    FRAME.get()
+}
 /// Asks for another frame after this one.
 pub fn again() {
     BUSY.set(true);
@@ -247,6 +251,7 @@ pub trait GlowWith: Styled + Sized {
 impl<E: Styled + Sized> GlowWith for E {}
 
 /// How hovered an element with a `glow` is, for things styles can't say.
+#[cfg(test)]
 pub fn glow_of(id: impl Into<ElementId>) -> f32 {
     let name = lit(&id.into());
     let on = HOVERED.with_borrow(|h| h.contains_key(&name));

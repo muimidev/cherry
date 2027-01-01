@@ -9,6 +9,7 @@ use crate::shell::{BAR_H, Drag};
 use crate::state::{Page, Tab};
 use crate::theme::t;
 use crate::ui::*;
+use crate::words::{say, tr};
 use gpui::prelude::*;
 use gpui::*;
 
@@ -16,15 +17,15 @@ impl Sakura {
     /// Everyone credited on the track once, with all their roles; its own artists first.
     pub fn credit_people(&self, track: &Track) -> Vec<(String, Vec<String>, Option<String>)> {
         let mut people: Vec<(String, Vec<String>, Option<String>)> =
-            track.artists.iter().map(|id| (self.lib.artist_name(id), vec!["Main artist".to_owned()], Some(id.clone()))).collect();
+            track.artists.iter().map(|id| (self.lib.artist_name(id), vec![tr("Main artist").to_owned()], Some(id.clone()))).collect();
         let credits = if self.live.is_some() { self.lib.credits_of.get(&track.id).map_or(&[][..], Vec::as_slice) } else { &self.lib.credits };
         for (title, names) in credits {
             let role = match title.as_str() {
-                "Performed by" => "Performer",
-                "Written by" => "Songwriter",
-                "Produced by" => "Producer",
-                "Mixed by" => "Mixing engineer",
-                "Mastered by" => "Mastering engineer",
+                "Performed by" => tr("Performer"),
+                "Written by" => tr("Songwriter"),
+                "Produced by" => tr("Producer"),
+                "Mixed by" => tr("Mixing engineer"),
+                "Mastered by" => tr("Mastering engineer"),
                 other => other,
             };
             for name in names {
@@ -84,9 +85,9 @@ impl Sakura {
             .px(u(12.))
             .child(row().flex_1().min_w_0().h_full().gap(u(12.)).children(labels))
             .when(tab == Tab::Queue && !self.queue.items.is_empty(), |d| {
-                d.child(tool("queue-clear", "trash").tooltip(tip("Clear queue")).on_click(act(cx, |s, _, _| s.queue.clear())))
+                d.child(tool("queue-clear", "trash").tooltip(tip(tr("Clear queue"))).on_click(act(cx, |s, _, _| s.queue.clear())))
             })
-            .when(popup && tabs.len() > 1, |d| d.child(tool("queue-close", "x").tooltip(tip("Close queue")).on_click(act(cx, |s, _, _| s.popup = None))))
+            .when(popup && tabs.len() > 1, |d| d.child(tool("queue-close", "x").tooltip(tip(tr("Close queue"))).on_click(act(cx, |s, _, _| s.popup = None))))
     }
 
     /// A song in the queue as it looks, without what it does.
@@ -118,9 +119,9 @@ impl Sakura {
         let fade = self.list_fade(scroll, scroll != "big-queue");
         let words = |text: SharedString| Fading::new(&fade, move || div().min_w_0().truncate().child(text.clone()));
         let Some(now) = self.queue.track().and_then(|id| self.lib.track(id)) else {
-            return div().px(u(8.)).py(u(24.)).text_center().text_size(u(12.)).text_color(th.z(500)).child("Queue is empty. Play something and it will show up here.");
+            return div().px(u(8.)).py(u(24.)).text_center().text_size(u(12.)).text_color(th.z(500)).child(tr("Queue is empty. Play something and it will show up here."));
         };
-        let mut list = col().w_full().child(head(div()).child(words("Now playing".into()))).child(
+        let mut list = col().w_full().child(head(div()).child(words(tr("Now playing").into()))).child(
             Self::queue_place()
                 .child(Fading::new(&fade, self.queue_face(now, true)))
                 .id("queue-now")
@@ -131,23 +132,23 @@ impl Sakura {
         );
         let next = self.queue.upcoming();
         if next.is_empty() {
-            return list.child(div().px(u(8.)).py(u(12.)).text_center().text_size(u(11.)).text_color(th.z(600)).child(words("End of queue.".into())));
+            return list.child(div().px(u(8.)).py(u(12.)).text_center().text_size(u(11.)).text_color(th.z(600)).child(words(tr("End of queue.").into())));
         }
         list = list.child(match &self.queue.source {
             Some((title, page)) => {
                 let page = page.clone();
-                head(row().min_w_0()).child(div().flex_none().child(words("Next from:\u{a0}".into()))).child(
+                head(row().min_w_0()).child(div().flex_none().child(words(format!("{}\u{a0}", tr("Next from:")).into()))).child(
                     div()
                         .id("queue-source")
                         .min_w_0()
                         .cursor_pointer()
                         .hover(|s| s.underline())
-                        .tooltip(tip(format!("Open {title}")))
+                        .tooltip(tip(say("Open {name}", &[("name", &title)])))
                         .child(words(title.clone().into()))
                         .on_click(act(cx, move |s, _, _| s.go(page.clone()))),
                 )
             }
-            None => head(div()).child(words("Next up".into())),
+            None => head(div()).child(words(tr("Next up").into())),
         });
         // A queue can be thousands long: only the rows near the screen are built, with gaps for the rest.
         let handle = self.scroll(scroll);
@@ -193,7 +194,7 @@ impl Sakura {
                                 .opacity(0.)
                                 .glow_with(("queue-row", id), |s| s.opacity(1.))
                                 .glow(|s| s.bg(th.white(0.1)).text_color(th.white(1.)))
-                                .tooltip(tip("Remove from queue"))
+                                .tooltip(tip(tr("Remove from queue")))
                                 .child(Fading::new(&fade, || ph("x", 16.)))
                                 .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                                 .on_click(act(cx, move |s, _, _| s.queue.remove(id))),
@@ -217,7 +218,7 @@ impl Sakura {
     fn song_info(&self, width: f32, cx: &Cx) -> Div {
         let th = t();
         let Some(track) = self.queue.track().and_then(|id| self.lib.track(id)) else {
-            return div().py(u(24.)).text_center().text_size(u(12.)).text_color(th.z(500)).child("Nothing is playing.");
+            return div().py(u(24.)).text_center().text_size(u(12.)).text_color(th.z(500)).child(tr("Nothing is playing."));
         };
         let pill = |id: &'static str, picture: Div, hint: &str, label: String, page: Page| {
             row()
@@ -256,9 +257,12 @@ impl Sakura {
             col().min_w_0().child(label).child(div().truncate().text_size(u(12.)).text_color(th.z(400)).child(roles.join(" • ")))
         });
         let id = track.id.clone();
+        if let Some(next) = self.queue.upcoming().first().and_then(|i| self.lib.track(&i.1)) {
+            crate::covers::get(&next.art, width);
+        }
         col()
             .w_full()
-            .child(div().mt(u(4.)).child(art(&track.art, width, 12.)))
+            .child(div().mt(u(4.)).child(self.cover("song", &track.art, width, 12.)))
             .child(heading(track.title.clone(), 22., FontWeight::EXTRA_BOLD).id("song-title").tooltip(tip(track.title.clone())).mt(u(16.)).truncate().line_height(u(28.)))
             .child(div().mt(u(2.)).text_size(u(13.)).text_color(th.z(400)).child(self.artist_links("song", track, None, cx)))
             .child(
@@ -266,8 +270,8 @@ impl Sakura {
                     .mt(u(12.))
                     .flex_wrap()
                     .gap(u(8.))
-                    .children(lead.map(|a| pill("song-artist", art(&a.art, 24., 12.), "More from", a.name.clone(), Page::Artist(a.id.clone()))))
-                    .children(album.map(|a| pill("song-album", art(&a.art, 24., 12.), "Go to album", a.title.clone(), Page::Album(a.id.clone())))),
+                    .children(lead.map(|a| pill("song-artist", art(&a.art, 24., 12.), tr("More from"), a.name.clone(), Page::Artist(a.id.clone()))))
+                    .children(album.map(|a| pill("song-album", art(&a.art, 24., 12.), tr("Go to album"), a.title.clone(), Page::Album(a.id.clone())))),
             )
             .child(
                 col()
@@ -276,7 +280,7 @@ impl Sakura {
                     .rounded(u(12.))
                     .bg(th.control())
                     .child(
-                        row().mb(u(12.)).justify_between().child(div().text_size(u(14.)).font_weight(FontWeight::BOLD).text_color(th.white(1.)).child("Credits")).child(
+                        row().mb(u(12.)).justify_between().child(div().text_size(u(14.)).font_weight(FontWeight::BOLD).text_color(th.white(1.)).child(tr("Credits"))).child(
                             div()
                                 .id("credits-all")
                                 .text_size(u(12.))
@@ -284,7 +288,7 @@ impl Sakura {
                                 .text_color(th.z(400))
                                 .cursor_pointer()
                                 .hover(|s| s.text_color(th.white(1.)).underline())
-                                .child("Show all")
+                                .child(tr("Show all"))
                                 .on_click(act(cx, move |s, w, cx| s.open_dialog(Dialog::Credits(id.clone()), w, cx))),
                         ),
                     )
@@ -294,10 +298,10 @@ impl Sakura {
 
     pub fn queue_sidebar(&self, window: &Window, cx: &Cx) -> AnyElement {
         let (th, l) = (t(), self.lay);
-        let tabs = [(Tab::Song, "Song"), (Tab::Lyrics, "Lyrics"), (Tab::Queue, "Queue")];
+        let tabs = [(Tab::Song, tr("Song")), (Tab::Lyrics, tr("Lyrics")), (Tab::Queue, tr("Queue"))];
         let body = match self.queue_tab {
             Tab::Song => self.scroll_area("queue-song", div().px(u(16.)).pb(u(16.)).child(self.song_info(l.queue - 32., cx)), cx).into_any_element(),
-            Tab::Lyrics => self.lyrics_view("queue-lyrics", true, window, cx),
+            Tab::Lyrics => self.lyrics_view("queue-lyrics", true, true, window, cx),
             Tab::Queue => self.scroll_area("queue-list", div().px(u(8.)).pb(u(8.)).child(self.queue_list("queue-list", cx)), cx).into_any_element(),
         };
         let resize = div()
@@ -332,7 +336,7 @@ impl Sakura {
         if self.popup != Some(Popup::UpNext) || l.queue > 0. {
             return None;
         }
-        let tabs = [(Tab::Queue, "Queue"), (Tab::Song, "Song")];
+        let tabs = [(Tab::Queue, tr("Queue")), (Tab::Song, tr("Song"))];
         let width = 384f32.min(l.w - 24.);
         let body = match self.popup_tab {
             Tab::Song => self.scroll_area("popup-song", div().px(u(16.)).pb(u(16.)).child(self.song_info(width - 34., cx)), cx),
@@ -358,6 +362,6 @@ impl Sakura {
     /// The expanded player's queue column.
     pub fn big_queue(&self, cx: &Cx) -> Div {
         let content = div().px(u(12.)).pb(u(12.)).child(self.queue_list("big-queue", cx));
-        col().flex_1().min_w_0().min_h_0().child(self.queue_header(&[(Tab::Queue, "Queue")], Tab::Queue, true, cx)).child(self.scroll_area("big-queue", content, cx))
+        col().flex_1().min_w_0().min_h_0().child(self.queue_header(&[(Tab::Queue, tr("Queue"))], Tab::Queue, true, cx)).child(self.scroll_area("big-queue", content, cx))
     }
 }

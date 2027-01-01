@@ -5,15 +5,12 @@ use crate::release;
 use crate::shell::BAR_H;
 use crate::theme::{Rgb, t};
 use crate::ui::*;
+use crate::words::{say, tr};
 use gpui::prelude::*;
 use gpui::*;
 use std::sync::OnceLock;
 
-pub const DISCLAIMER: &str = "Cherry is an unofficial client and is not affiliated with, endorsed by, or associated with \
-YouTube, Google or YouTube Music. All trademarks and content belong to their respective owners. \
-Cherry needs your own account and a valid Premium subscription to play music. You are responsible \
-for how you use Cherry and for any consequences, including any effect on your account. \
-The software is provided as is, without warranty of any kind.";
+pub const DISCLAIMER: &str = "Cherry is an unofficial client and is not affiliated with, endorsed by, or associated with YouTube, Google or YouTube Music. All trademarks and content belong to their respective owners. Cherry needs your own account and a valid Premium subscription to play music. You are responsible for how you use Cherry and for any consequences, including any effect on your account. The software is provided as is, without warranty of any kind.";
 
 const TAGLINE: &str = "“fully automated selfish and hedonistic software development”";
 
@@ -120,9 +117,9 @@ impl Sakura {
         };
         row()
             .gap(u(8.))
-            .child(link("link-x", brand("x", 14.).text_color(th.z(400)).into_any_element(), "", "https://x.com/inanetools").tooltip(tip("muimi on X")))
-            .child(link("link-web", ph("globe", 16.).into_any_element(), "", "https://muimi.dev").tooltip(tip("The muimi website")))
-            .child(link("link-github", brand("github", 16.).text_color(th.z(400)).into_any_element(), "", "https://github.com/muimidev").tooltip(tip("muimi on GitHub")))
+            .child(link("link-x", brand("x", 14.).text_color(th.z(400)).into_any_element(), "", "https://x.com/inanetools").tooltip(tip(tr("muimi on X"))))
+            .child(link("link-web", ph("globe", 16.).into_any_element(), "", "https://muimi.dev").tooltip(tip(tr("The muimi website"))))
+            .child(link("link-github", brand("github", 16.).text_color(th.z(400)).into_any_element(), "", "https://github.com/muimidev").tooltip(tip(tr("muimi on GitHub"))))
     }
 
     fn contributors(&self) -> Div {
@@ -159,14 +156,14 @@ impl Sakura {
             .text_size(u(11.))
             .line_height(relative(1.625))
             .text_color(th.z(400))
-            .child(entry(marks(mark("anthropic"), "claude"), "Claude Code", "(Claude Opus 5.5)", "Programming since v2.2.1."))
-            .child(entry(marks(mark("openai"), "codex"), "OpenAI Codex", "(GPT-6.1 Sol)", "Programming from v1.5 to v2.2."))
-            .child(entry(marks(mark("opencode"), "deepseek"), "OpenCode", "(DeepSeek v4.1 Flash)", "Initial scaffolding, programming from v0 to v1.5."))
+            .child(entry(marks(mark("anthropic"), "claude"), "Claude Code", "(Claude Opus 5.5)", tr("Programming since v2.2.1.")))
+            .child(entry(marks(mark("openai"), "codex"), "OpenAI Codex", "(GPT-6.1 Sol)", tr("Programming from v1.5 to v2.2.")))
+            .child(entry(marks(mark("opencode"), "deepseek"), "OpenCode", "(DeepSeek v4.1 Flash)", tr("Initial scaffolding, programming from v0 to v1.5.")))
             .child(entry(
                 marks(face, "claude"),
                 "Jannuary & Claude",
                 "",
-                "Audited the original Tauri build of Cherry, fixed the bugs it found, and added the test harness, the sleep timer, repeat button and keyboard shortcuts.",
+                tr("Audited the original Tauri build of Cherry, fixed the bugs it found, and added the test harness, the sleep timer, repeat button and keyboard shortcuts."),
             ))
     }
 
@@ -190,18 +187,18 @@ impl Sakura {
                         .mt(u(16.))
                         .gap(u(8.))
                         .child(
-                            pill_button("about-releases", "Releases", None, Tone::Plain)
+                            pill_button("about-releases", tr("Releases"), None, Tone::Plain)
                                 .flex_row_reverse()
                                 .child(brand("github", 16.).text_color(th.z(100)))
                                 .on_click(|_, _, cx| cx.open_url("https://github.com/muimidev/cherry/releases")),
                         )
-                        .child(small_icon_button("about-source", "Source", "code", Tone::Plain).on_click(|_, _, cx| cx.open_url("https://github.com/muimidev/cherry"))),
+                        .child(small_icon_button("about-source", tr("Source"), "code", Tone::Plain).on_click(|_, _, cx| cx.open_url("https://github.com/muimidev/cherry"))),
                 ),
         );
         let sub = |text: &'static str| div().text_size(u(14.)).font_weight(FontWeight::SEMIBOLD).text_color(th.white(1.)).child(text);
         let mut licenses: Vec<(String, &str, &str)> = LICENSES.iter().map(|(name, license, page)| ((*name).to_owned(), *license, *page)).collect();
         if let Some(p) = release::photo(VERSION) {
-            licenses.push((format!("{} photo by {}", release::codename(VERSION), p.author), p.license, p.source));
+            licenses.push((say("{release} photo by {author}", &[("release", &release::codename(VERSION)), ("author", &p.author)]), p.license, p.source));
         }
         let middle = licenses.len().div_ceil(2);
         let half = |range: std::ops::Range<usize>| {
@@ -219,27 +216,30 @@ impl Sakura {
         };
         let ruled = || col().mt(u(20.)).pt(u(16.)).border_t_1().border_color(th.white(0.06));
         let credits = col()
-            .child(sub("Contributors").mb(u(12.)))
+            .child(sub(tr("Contributors")).mb(u(12.)))
             .child(self.contributors())
             .child(
                 ruled()
                     .child(
                         row()
                             .justify_between()
-                            .child(sub("Open source software"))
-                            .child(pill_button("licences", "All licences", Some("arrow-square-out"), Tone::Plain).on_click(act(cx, |s, _, cx| s.open_licences(cx)))),
+                            .child(sub(tr("Open source software")))
+                            .child(pill_button("licences", tr("All licences"), Some("arrow-square-out"), Tone::Plain).on_click(act(cx, |s, _, cx| s.open_licences(cx)))),
                     )
                     .child(div().flex().mt(u(12.)).gap(u(24.)).text_size(u(11.)).child(half(0..middle)).child(half(middle..licenses.len()))),
             )
             .child(
-                ruled().child(sub("Lyrics providers")).child(div().mt(u(12.)).text_size(u(12.)).font_weight(FontWeight::SEMIBOLD).text_color(th.accent2()).child("LRCLIB")).child(
-                    div()
-                        .mt(u(4.))
-                        .text_size(u(11.))
-                        .line_height(relative(1.625))
-                        .text_color(th.z(400))
-                        .child("Community-sourced lyrics & timing, for songs YouTube Music has no timed lyrics of. LRCLIB is in no way affiliated with Cherry."),
-                ),
+                ruled()
+                    .child(sub(tr("Lyrics providers")))
+                    .child(div().mt(u(12.)).text_size(u(12.)).font_weight(FontWeight::SEMIBOLD).text_color(th.accent2()).child("LRCLIB"))
+                    .child(
+                        div()
+                            .mt(u(4.))
+                            .text_size(u(11.))
+                            .line_height(relative(1.625))
+                            .text_color(th.z(400))
+                            .child(tr("Community-sourced lyrics & timing, for songs YouTube Music has no timed lyrics of. LRCLIB is in no way affiliated with Cherry.")),
+                    ),
             );
         let footer = row()
             .flex_wrap()
@@ -250,7 +250,9 @@ impl Sakura {
             .py(u(16.))
             .rounded(u(12.))
             .bg(th.card.solid())
-            .child(row().min_w_0().gap(u(12.)).child(muimi_mark()).child(div().text_size(u(13.)).font_weight(FontWeight::BOLD).text_color(th.white(1.)).child(TAGLINE)))
+            .child(
+                row().min_w_0().gap(u(12.)).child(muimi_mark()).child(div().min_w_0().text_size(u(13.)).font_weight(FontWeight::BOLD).text_color(th.white(1.)).child(tr(TAGLINE))),
+            )
             .child(div().ml_auto().child(self.muimi_links()));
         div().relative().child(div().absolute().top(u(-BAR_H)).left(u(-24.)).right(u(-24.)).h(u(wash_h)).child(city_wash(th.accent, self.rem))).child(
             col().relative().mx_auto().w_full().max_w(u(896.)).min_h(u(l.h - BAR_H - l.player_h - 40.)).child(hero).child(
@@ -259,13 +261,13 @@ impl Sakura {
                     .child(
                         card()
                             .bg(th.card.mix(th.accent, 0.14).solid())
-                            .child(heading("Disclaimer", 20., FontWeight::EXTRA_BOLD).line_height(relative(1.25)).text_color(th.accent2()))
-                            .child(div().mt(u(16.)).text_size(u(11.)).line_height(relative(1.625)).text_color(th.z(300)).child(DISCLAIMER)),
+                            .child(heading(tr("Disclaimer"), 20., FontWeight::EXTRA_BOLD).line_height(relative(1.25)).text_color(th.accent2()))
+                            .child(div().mt(u(16.)).text_size(u(11.)).line_height(relative(1.625)).text_color(th.z(300)).child(tr(DISCLAIMER))),
                     )
                     .child(self.fold_section(
                         "credits",
-                        "Contributors & Open Source",
-                        "The people who helped, and the projects Cherry is built on.",
+                        tr("Contributors & Open Source"),
+                        tr("The people who helped, and the projects Cherry is built on."),
                         None,
                         || credits.into_any_element(),
                         cx,

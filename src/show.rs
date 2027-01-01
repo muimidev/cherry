@@ -164,11 +164,26 @@ fn set(app: &mut Sakura, pairs: Vec<(String, String)>, window: &mut Window, cx: 
             }
             "compact" => app.settings.compact_sidebar = on,
             "savein" => app.settings.save_in = v,
+            "speaks" => {
+                app.settings.speaks = v;
+                app.speak();
+            }
+            "language" => {
+                app.settings.language = v;
+                app.follow_language();
+            }
             // One of the chips over Home, from 1; 0 is All.
             "chip" => app.home_filter = v.parse::<usize>().ok().and_then(|n| n.checked_sub(1)),
             // The made-up account has no page of its own: this gives it a banner.
             "banner" => {
                 app.lib.profile = Some(crate::mock::ProfileHead { banner: v, about: "12 subscribers".into(), mix: Some(("playlist:m1".into(), "a3".into())), ..Default::default() })
+            }
+            // Words over Home's first shelf, beside the account's picture, as someone signed in sees them.
+            "over" => {
+                let picture = app.lib.account.art.clone();
+                if let Some(s) = app.lib.home.first_mut() {
+                    (s.subtitle, s.art, s.round) = (v, picture, true);
+                }
             }
             // What is typed into the bar over a playlist.
             "sift" => app.sift_input.update(cx, |i, cx| i.set_text(&v, cx)),

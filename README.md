@@ -49,8 +49,8 @@ See [the website](https://cherry.muimi.dev) for more, or the
 
 ## Download
 
-Get Cherry 3.0 from [GitHub Releases](https://github.com/muimidev/cherry/releases). Take the newest version that starts
-with 3.0.
+Get Cherry 3 from [GitHub Releases](https://github.com/muimidev/cherry/releases). Take the newest version that starts
+with 3.
 
 2.5 will remain marked as "Latest version" for a bit, as the older 2.x versions look for their last update from here.
 
@@ -147,7 +147,7 @@ The versions before 3.0 have used a mix of Deepseek v4.1 Flash, GPT-6.1 Sol & Cl
 
 Thanks to [jannuary](https://github.com/jannuary/cherry), whose fork contributed Claude-authored fixes, tests, keyboard
 shortcuts and the sleep timer to the earlier versions. Those commits are preserved in the history. See
-[CONTRIBUTORS.md](https://github.com/muimidev/cherry/blob/electron/CONTRIBUTORS.md).
+[CONTRIBUTORS.md](https://github.com/muimidev/cherry/blob/v2.5.0/CONTRIBUTORS.md).
 
 ## License
 

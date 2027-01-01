@@ -6,6 +6,7 @@ use crate::shell::BAR_H;
 use crate::state::Page;
 use crate::theme::t;
 use crate::ui::*;
+use crate::words::{say, tr};
 use gpui::prelude::*;
 use gpui::*;
 use std::cell::RefCell;
@@ -126,7 +127,7 @@ impl Sakura {
             (Cargo::Playlist(id), Goal::Folder(folder)) => {
                 self.lib.move_playlist(&id, Some(&folder), usize::MAX);
                 let name = self.lib.folder(&folder).map(|f| f.name.clone()).unwrap_or_default();
-                self.notice(format!("Moved to “{name}”."));
+                self.notice(say("Moved to “{name}”.", &[("name", &name)]));
             }
             _ => {}
         }
@@ -171,7 +172,7 @@ impl Sakura {
             .font_weight(FontWeight::SEMIBOLD)
             .text_color(th.white(1.))
             .child(ph("plus-circle", 18.).text_color(th.accent2()))
-            .child("Drop to add to this playlist");
+            .child(tr("Drop to add to this playlist"));
         let zone = div()
             .absolute()
             .top(u(BAR_H + 8.))
@@ -203,8 +204,8 @@ impl Sakura {
             }
         };
         let into = match &self.goal {
-            Some(Goal::Open(id) | Goal::Playlist(id)) => self.lib.playlist(id).map(|p| format!("Add to “{}”", p.title)),
-            Some(Goal::Folder(id)) => self.lib.folder(id).map(|f| format!("Move to “{}”", f.name)),
+            Some(Goal::Open(id) | Goal::Playlist(id)) => self.lib.playlist(id).map(|p| say("Add to “{name}”", &[("name", &p.title)])),
+            Some(Goal::Folder(id)) => self.lib.folder(id).map(|f| say("Move to “{name}”", &[("name", &f.name)])),
             None => None,
         };
         let (w, h) = (240., 52.);

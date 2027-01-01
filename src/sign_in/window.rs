@@ -154,7 +154,9 @@ pub fn run() {
     let fake = if cfg!(debug_assertions) { std::env::var("SAKURA_FAKE_SIGN_IN").ok() } else { None };
     let events = EventLoop::new();
     let size = tao::dpi::LogicalSize::new(1020., 780.);
-    let window = match WindowBuilder::new().with_title("Sign in to YouTube Music").with_inner_size(size).with_visible(fake.is_none()).build(&events) {
+    // In the language Cherry speaks; this process has no words of its own.
+    let title = std::env::var("CHERRY_SIGN_IN_TITLE").unwrap_or_else(|_| "Sign in to YouTube Music".into());
+    let window = match WindowBuilder::new().with_title(title).with_inner_size(size).with_visible(fake.is_none()).build(&events) {
         Ok(w) => w,
         Err(e) => return eprintln!("sign-in window: {e}"),
     };

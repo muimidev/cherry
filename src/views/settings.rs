@@ -7,6 +7,7 @@ use crate::shell::Drag;
 use crate::state::*;
 use crate::theme::{BLACK, WHITE, hex, t};
 use crate::ui::*;
+use crate::words::{self, many, say, tr};
 use gpui::prelude::*;
 use gpui::*;
 
@@ -93,7 +94,7 @@ fn small(text: impl Into<SharedString>) -> Div {
     div().text_size(u(12.)).text_color(t().z(300)).child(text.into())
 }
 fn label(text: &'static str) -> Div {
-    div().text_size(u(12.)).font_weight(FontWeight::SEMIBOLD).text_color(t().z(200)).child(text)
+    div().text_size(u(12.)).font_weight(FontWeight::SEMIBOLD).text_color(t().z(200)).child(tr(text))
 }
 fn line(left: Div, right: impl IntoElement) -> Div {
     row().justify_between().gap(u(16.)).child(left).child(right)
@@ -150,8 +151,8 @@ impl Sakura {
                 .cursor_pointer()
                 .map(|d| if i == on { d.bg(th.white(1.)).text_color(th.black(1.)) } else { d.text_color(th.z(400)).glow(|s| s.text_color(th.white(1.))) })
                 .child(icon)
-                .child(text)
-                .when_some(hint(title, text), |d, hint| d.tooltip(tip(hint)))
+                .child(tr(text))
+                .when_some(hint(title, text), |d, hint| d.tooltip(tip(tr(hint))))
                 .on_click(act(cx, move |s, _, _| set(s, i)))
         });
         col().items_start().child(label(title).mb(u(8.))).child(row().p(u(3.)).gap(u(2.)).rounded_full().bg(th.on_card(0.08)).children(buttons))
@@ -257,12 +258,12 @@ impl Sakura {
             .child(
                 col()
                     .flex_1()
-                    .child(div().text_size(u(14.)).font_weight(FontWeight::SEMIBOLD).text_color(th.white(1.)).child("About Cherry"))
+                    .child(div().text_size(u(14.)).font_weight(FontWeight::SEMIBOLD).text_color(th.white(1.)).child(tr("About Cherry")))
                     .child(div().text_size(u(11.)).text_color(th.z(500)).child(format!("v{VERSION} {} · {}", release::codename(VERSION), release::BUILD_DATE))),
             )
             .child(ph("caret-right", 16.).text_color(th.z(500)))
             .on_click(act(cx, |s, _, _| s.go(Page::About)));
-        col().mx_auto().w_full().max_w(u(896.)).pt(u(24.)).child(Self::page_title("Settings").mb(u(20.))).child(
+        col().mx_auto().w_full().max_w(u(896.)).pt(u(24.)).child(Self::page_title(tr("Settings")).mb(u(20.))).child(
             col()
                 .gap(u(12.))
                 .child(self.account_settings(cx))
@@ -294,14 +295,14 @@ impl Sakura {
                             .child(heading(me.name.clone(), 20., FontWeight::EXTRA_BOLD).line_height(relative(1.25)))
                             .child(ph(if open { "caret-up" } else { "caret-down" }, 14.).text_color(th.z(500))),
                     )
-                    .child(div().mt(u(2.)).text_size(u(11.)).text_color(th.z(500)).child(format!("{} · {} playlists", me.handle, self.library_size()))),
+                    .child(div().mt(u(2.)).text_size(u(11.)).text_color(th.z(500)).child(format!("{} · {}", me.handle, many("{n} playlists", self.library_size())))),
             )
-            .child(small_icon_button("refresh-library", "Refresh", "arrow-clockwise", Tone::Plain).tooltip(tip("Refresh playlists")).on_click(act(cx, |s, _, cx| {
+            .child(small_icon_button("refresh-library", tr("Refresh"), "arrow-clockwise", Tone::Plain).tooltip(tip(tr("Refresh playlists"))).on_click(act(cx, |s, _, cx| {
                 s.load_library(cx);
-                s.notice("Playlists refreshed.");
+                s.notice(tr("Playlists refreshed."));
             })))
             .child(
-                small_icon_button("sign-out", "Sign out", "sign-out", Tone::Danger)
+                small_icon_button("sign-out", tr("Sign out"), "sign-out", Tone::Danger)
                     .ml(u(-4.))
                     .on_click(act(cx, |s, _, cx| if s.live.is_some() { s.sign_out(cx) } else { s.gate = Some(Gate::Disclaimer) })),
             )
@@ -330,7 +331,7 @@ impl Sakura {
                     }
                 }))
         });
-        let mut names = vec![("Always ask".to_owned(), None)];
+        let mut names = vec![(tr("Always ask").to_owned(), None)];
         names.extend(self.own_playlists().map(|p| (p.title.clone(), Some(p.art.clone()))));
         let into = self.own_playlists().position(|p| p.id == self.settings.save_in).map_or(0, |i| i + 1);
         let choose = |s: &mut Self, i: usize| {
@@ -343,10 +344,10 @@ impl Sakura {
                 .pt(u(16.))
                 .gap(u(12.))
                 .child(line(
-                    small("Show YouTube video playlists"),
+                    small(tr("Show YouTube video playlists")),
                     toggle("yt-playlists", self.settings.video_playlists).on_click(act(cx, |s, _, _| s.settings.video_playlists ^= true)),
                 ))
-                .child(line(small("Default save playlist"), self.pictured_dropdown("save-to", names, into, choose, cx))),
+                .child(line(small(tr("Default save playlist")), self.pictured_dropdown("save-to", names, into, choose, cx))),
         )
     }
 
@@ -365,27 +366,27 @@ impl Sakura {
                 lastfm = lastfm
                     .child(line(name("lastfm", "Last.fm"), toggle("lastfm", true).on_click(act(cx, |s, _, _| s.disconnect_lastfm()))))
                     .child(div().mt(u(12.)).child(line(
-                        row().gap(u(4.)).child(small("Connected as")).child(
+                        row().gap(u(4.)).child(small(tr("Connected as"))).child(
                             small(if self.live.is_some() { self.lastfm.login.user.clone() } else { "miosato".into() }).font_weight(FontWeight::SEMIBOLD).text_color(th.accent2()),
                         ),
-                        pill_button("lastfm-off", "Disconnect", None, Tone::Plain).on_click(act(cx, |s, _, _| s.disconnect_lastfm())),
+                        pill_button("lastfm-off", tr("Disconnect"), None, Tone::Plain).on_click(act(cx, |s, _, _| s.disconnect_lastfm())),
                     )))
                     .child(
                         col()
                             .mt(u(16.))
                             .gap(u(12.))
-                            .child(line(small("Send “now playing”"), toggle("now-playing", s.now_playing).on_click(act(cx, |s, _, _| s.settings.now_playing ^= true))))
+                            .child(line(small(tr("Send “now playing”")), toggle("now-playing", s.now_playing).on_click(act(cx, |s, _, _| s.settings.now_playing ^= true))))
                             .child(
                                 col()
-                                    .child(line(small("Scrobble after"), div().text_size(u(11.)).text_color(th.z(500)).child(format!("{percent}%"))).mb(u(8.)))
+                                    .child(line(small(tr("Scrobble after")), div().text_size(u(11.)).text_color(th.z(500)).child(format!("{percent}%"))).mb(u(8.)))
                                     .child(self.range("scrobble", (s.scrobble - 1.) / 99., Drag::Scrobble, cx))
                                     .child(Self::marks(21, (s.scrobble / 5.).round() as usize)),
                             )
                             .child(line(
-                                small("Skip tracks under"),
+                                small(tr("Skip tracks under")),
                                 self.dropdown(
                                     "lastfm-min",
-                                    ["No minimum", "30 seconds", "45 seconds", "60 seconds"].map(String::from).to_vec(),
+                                    [0, 30, 45, 60].map(|n| if n == 0 { tr("No minimum").to_owned() } else { many("{n} seconds", n) }).to_vec(),
                                     s.lastfm_min,
                                     |s, i| s.settings.lastfm_min = i,
                                     cx,
@@ -396,11 +397,11 @@ impl Sakura {
                 let lf = &self.lastfm;
                 let field = |input: &Entity<crate::input::TextInput>| Self::field_box().flex_1().px(u(12.)).py(u(8.)).text_size(u(11.)).text_color(th.z(100)).child(input.clone());
                 let connect = if lf.busy {
-                    "Working…"
+                    tr("Working…")
                 } else if lf.token.is_some() {
-                    "Restart authorization"
+                    tr("Restart authorization")
                 } else {
-                    "Connect Last.fm"
+                    tr("Connect Last.fm")
                 };
                 let said = |icon: &str, ink: Hsla, text: &str| {
                     row().items_start().mt(u(12.)).gap(u(6.)).text_size(u(11.)).text_color(ink).child(phf(icon, 14.)).child(div().min_w_0().child(text.to_owned()))
@@ -415,7 +416,7 @@ impl Sakura {
                             .text_size(u(11.))
                             .line_height(relative(1.625))
                             .text_color(th.z(400))
-                            .child("Scrobbling uses your own Last.fm API key. Create one at")
+                            .child(tr("Scrobbling uses your own Last.fm API key. Create one at"))
                             .child(
                                 div()
                                     .id("lastfm-create")
@@ -440,7 +441,7 @@ impl Sakura {
                                 },
                             )))
                             .when(lf.token.is_some() && !lf.busy, |d| {
-                                d.child(pill_button("lastfm-finish", "I’ve authorized", Some("check"), Tone::Accent).on_click(act(cx, |s, _, cx| s.finish_lastfm(cx))))
+                                d.child(pill_button("lastfm-finish", tr("I’ve authorized"), Some("check"), Tone::Accent).on_click(act(cx, |s, _, cx| s.finish_lastfm(cx))))
                             }),
                     )
                     .when(!lf.message.is_empty(), |d| d.child(said("check", th.z(300), &lf.message)))
@@ -449,10 +450,10 @@ impl Sakura {
             col()
                 .child(col().pb(u(20.)).child(line(name("discord", "Discord"), toggle("discord", s.discord).on_click(act(cx, |s, _, _| s.settings.discord ^= true)))).child(
                     div().mt(u(12.)).child(line(
-                        small("Show next to your name"),
+                        small(tr("Show next to your name")),
                         self.dropdown(
                             "discord-status",
-                            ["Song title", "Artist", "App name"].map(String::from).to_vec(),
+                            ["Song title", "Artist", "App name"].map(|n| tr(n).to_owned()).to_vec(),
                             s.discord_status,
                             |s, i| s.settings.discord_status = i,
                             cx,
@@ -462,7 +463,7 @@ impl Sakura {
                 .child(lastfm)
                 .into_any_element()
         };
-        self.fold_section("integrations", "Integrations", "Connect Cherry to the services you use.", Some(badges), body, cx)
+        self.fold_section("integrations", tr("Integrations"), tr("Connect Cherry to the services you use."), Some(badges), body, cx)
     }
 
     fn appearance_settings(&self, cx: &Cx) -> Div {
@@ -513,7 +514,7 @@ impl Sakura {
         }
         let zoom = self.zoom_draft.unwrap_or(s.zoom);
         let wrap = || div().flex().flex_wrap().gap_x(u(32.)).gap_y(u(20.));
-        self.card_section("Appearance", "Theme, colours, layout and zoom.").child(
+        self.card_section(tr("Appearance"), tr("Theme, colours, layout and zoom.")).child(
             col()
                 .mt(u(16.))
                 .gap(u(24.))
@@ -574,12 +575,12 @@ impl Sakura {
                     col()
                         .child(
                             line(
-                                label("Zoom"),
+                                label(tr("Zoom")),
                                 row()
                                     .gap(u(8.))
                                     .when((zoom - 1.).abs() > 0.001, |d| {
                                         d.child(
-                                            pill_button("zoom-reset", "Reset", Some("arrow-counter-clockwise"), Tone::Plain)
+                                            pill_button("zoom-reset", tr("Reset"), Some("arrow-counter-clockwise"), Tone::Plain)
                                                 .h(u(24.))
                                                 .px(u(10.))
                                                 .text_size(u(11.))
@@ -622,15 +623,15 @@ impl Sakura {
             .children(preview(4..10));
         let chips = PLAYER_BUTTONS.iter().enumerate().map(|(i, (name, icon, _))| {
             let on = s.buttons[i];
-            pill_button(("button-chip", i), *name, None, Tone::Plain)
+            pill_button(("button-chip", i), tr(name), None, Tone::Plain)
                 .flex_row_reverse()
                 .pl(u(10.))
                 .when(!on, |d| d.bg(th.on_card(0.04)).text_color(th.z(400)))
                 .child(phx(icon, 16., on))
-                .tooltip(tip(format!("{} {name}", if on { "Hide" } else { "Show" })))
+                .tooltip(tip(say(if on { "Hide {name}" } else { "Show {name}" }, &[("name", &tr(name))])))
                 .on_click(act(cx, move |s, _, _| s.settings.buttons[i] ^= true))
         });
-        self.card_section("Player", "Video and player controls.").child(
+        self.card_section(tr("Player"), tr("Video and player controls.")).child(
             col()
                 .mt(u(16.))
                 .gap(u(24.))
@@ -677,21 +678,21 @@ impl Sakura {
                             ))
                         }),
                 )
-                .child(col().child(label("Player bar buttons").mb(u(8.))).child(bar).child(div().mt(u(12.)).flex().flex_wrap().gap(u(8.)).children(chips))),
+                .child(col().child(label(tr("Player bar buttons")).mb(u(8.))).child(bar).child(div().mt(u(12.)).flex().flex_wrap().gap(u(8.)).children(chips))),
         )
     }
 
     fn data_settings(&self, cx: &Cx) -> Div {
         let th = t();
-        self.card_section("Data & Cache", "Everything Cherry keeps on this device.")
+        self.card_section(tr("Data & Cache"), tr("Everything Cherry keeps on this device."))
             .child(div().mt(u(16.)).child(line(
-                small("Local data: settings, sign-in, playlists and browser caches"),
+                small(tr("Local data: settings, sign-in, playlists and browser caches")),
                 div().flex_none().text_size(u(11.)).text_color(th.z(500)).child(format!("{:.1} MB", self.stored_mb())),
             )))
             .when(self.electron.is_some(), |d| {
-                let label = if self.bringing { "Importing…" } else { "Import" };
+                let label = if self.bringing { tr("Importing…") } else { tr("Import") };
                 d.child(div().mt(u(12.)).child(line(
-                    row().gap(u(8.)).child(small("Import from Cherry 2")).child(small("(settings, pins, folders and sign-ins)").text_color(th.z(600))),
+                    row().gap(u(8.)).child(small(tr("Import from Cherry 2.x"))).child(small(tr("(settings, pins, folders and sign-ins)")).text_color(th.z(600))),
                     pill_button("bring-over", label, Some("download-simple"), Tone::Plain).on_click(act(cx, |s, _, cx| s.bring_over(cx))),
                 )))
             })
@@ -699,8 +700,8 @@ impl Sakura {
                 row()
                     .mt(u(12.))
                     .gap(u(8.))
-                    .child(pill_button("clear-cache", "Clear cache", Some("arrow-counter-clockwise"), Tone::Plain).on_click(act(cx, |s, _, _| s.clear_cache())))
-                    .child(pill_button("clear-all", "Clear everything", Some("trash"), Tone::Danger).on_click(act(cx, |s, _, cx| s.clear_everything(cx)))),
+                    .child(pill_button("clear-cache", tr("Clear cache"), Some("arrow-counter-clockwise"), Tone::Plain).on_click(act(cx, |s, _, _| s.clear_cache())))
+                    .child(pill_button("clear-all", tr("Clear everything"), Some("trash"), Tone::Danger).on_click(act(cx, |s, _, cx| s.clear_everything(cx)))),
             )
     }
 
@@ -710,15 +711,53 @@ impl Sakura {
         let body = || {
             col()
                 .child(line(
-                    row().gap(u(8.)).child(ph("warning", 14.).text_color(th.z(500))).child(small("Error logging")),
+                    row().gap(u(8.)).child(ph("warning", 14.).text_color(th.z(500))).child(small(tr("Error logging"))),
                     toggle("error-log", on).on_click(act(cx, |s, _, _| s.toggle_log())),
                 ))
                 .child(div().mt(u(4.)).text_size(u(11.)).line_height(relative(1.625)).text_color(th.z(500)).child(
-                    "Adds an error log to the main menu, kept in memory only. Notes about your sign-in go into session.log and sign-in.log in Cherry’s data folder, never with passwords or cookies.",
+                    tr("Adds an error log to the main menu, kept in memory only. Notes about your sign-in go into session.log and sign-in.log in Cherry’s data folder, never with passwords or cookies."),
                 ))
+                .child(div().mt(u(16.)).child(line(
+                    row().gap(u(8.)).child(ph("translate", 14.).text_color(th.z(500))).child(small(tr("YouTube language"))),
+                    self.dropdown(
+                        "language",
+                        LANGUAGES.map(|l| l.1.to_owned()).to_vec(),
+                        LANGUAGES.iter().position(|l| l.0 == self.settings.language).unwrap_or(0),
+                        |s, i| {
+                            s.settings.language = LANGUAGES[i].0.to_owned();
+                            s.follow_language();
+                        },
+                        cx,
+                    ),
+                )))
+                .child(div().mt(u(4.)).text_size(u(11.)).line_height(relative(1.625)).text_color(th.z(500)).child(
+                    tr(
+                    "What YouTube calls things on Home, Explore and in its own playlists. Names of songs and artists there can be translated too, but Last.fm still gets the original ones.",
+                )))
+                .child(div().mt(u(16.)).child(line(
+                    row().gap(u(8.)).child(ph("translate", 14.).text_color(th.z(500))).child(small(tr("Cherry language"))),
+                    self.dropdown(
+                        "speaks",
+                        words::LANGUAGES.map(|l| l.1.to_owned()).to_vec(),
+                        words::LANGUAGES.iter().position(|l| l.0 == self.settings.speaks).unwrap_or(0),
+                        |s, i| {
+                            s.settings.speaks = words::LANGUAGES[i].0.to_owned();
+                            s.speak();
+                        },
+                        cx,
+                    ),
+                )))
+                .child(
+                    div()
+                        .mt(u(4.))
+                        .text_size(u(11.))
+                        .line_height(relative(1.625))
+                        .text_color(th.z(500))
+                        .child(tr("Cherry’s own texts. The translations are drafts, and error messages stay in English.")),
+                )
                 .into_any_element()
         };
-        self.fold_section("experimental", "Experimental", "Experimental options, never worn... [ developer options here too, things may be broken. ]", None, body, cx)
+        self.fold_section("experimental", tr("Experimental"), tr("Experimental options, never worn... [ developer options here too, things may be broken. ]"), None, body, cx)
     }
 
     fn update_settings(&self, cx: &Cx) -> Div {
@@ -727,16 +766,16 @@ impl Sakura {
         let here = Self::installed();
         // The version on its way, what to say about it, and its notes.
         let (incoming, status, notes) = match &self.update {
-            Update::Unknown => (None, "New versions are looked for at startup.".to_owned(), ""),
-            Update::Checking => (None, "Checking for updates…".into(), ""),
-            Update::Current => (None, "You’re up to date.".into(), ""),
-            Update::Found(r) if here && r.setup.is_some() => (Some(r.version.as_str()), "A new version is available.".into(), r.notes.as_str()),
+            Update::Unknown => (None, tr("New versions are looked for at startup.").to_owned(), ""),
+            Update::Checking => (None, tr("Checking for updates…").into(), ""),
+            Update::Current => (None, tr("You’re up to date.").into(), ""),
+            Update::Found(r) if here && r.setup.is_some() => (Some(r.version.as_str()), tr("A new version is available.").into(), r.notes.as_str()),
             Update::Found(r) if std::env::var_os("FLATPAK_ID").is_some() => {
-                (Some(r.version.as_str()), "A new version is available. From FlatPark it comes with your other Flatpak updates.".into(), r.notes.as_str())
+                (Some(r.version.as_str()), tr("A new version is available. From FlatPark it comes with your other Flatpak updates.").into(), r.notes.as_str())
             }
-            Update::Found(r) => (Some(r.version.as_str()), "A new version is available. Download opens its page in your browser.".into(), r.notes.as_str()),
-            Update::Fetching(r) => (Some(r.version.as_str()), format!("Downloading · {}%", (part * 100.).floor()), r.notes.as_str()),
-            Update::Ready(r, _) => (Some(r.version.as_str()), "Ready. Installing will close and restart Cherry.".into(), r.notes.as_str()),
+            Update::Found(r) => (Some(r.version.as_str()), tr("A new version is available. Download opens its page in your browser.").into(), r.notes.as_str()),
+            Update::Fetching(r) => (Some(r.version.as_str()), say("Downloading · {n}%", &[("n", &(part * 100.).floor())]), r.notes.as_str()),
+            Update::Ready(r, _) => (Some(r.version.as_str()), tr("Ready. Installing will close and restart Cherry.").into(), r.notes.as_str()),
             Update::Failed(e) => (None, e.clone(), ""),
         };
         let version = incoming.unwrap_or(VERSION).to_owned();
@@ -747,15 +786,15 @@ impl Sakura {
         });
         let action = match &self.update {
             Update::Found(r) if here && r.setup.is_some() => {
-                pill_button("update-next", "Download", Some("download-simple"), Tone::Accent).on_click(act(cx, |s, _, cx| s.fetch_update(cx)))
+                pill_button("update-next", tr("Download"), Some("download-simple"), Tone::Accent).on_click(act(cx, |s, _, cx| s.fetch_update(cx)))
             }
             Update::Found(r) => {
                 let page = r.page.clone();
-                pill_button("update-next", "Download", Some("arrow-square-out"), Tone::Accent).on_click(move |_, _, cx| cx.open_url(&page))
+                pill_button("update-next", tr("Download"), Some("arrow-square-out"), Tone::Accent).on_click(move |_, _, cx| cx.open_url(&page))
             }
-            Update::Ready(..) => pill_button("update-next", "Install and restart", None, Tone::Accent).on_click(act(cx, |s, _, cx| s.install_update(cx))),
-            Update::Checking | Update::Fetching(_) => pill_button("update-check", "Please wait…", None, Tone::Plain),
-            _ => pill_button("update-check", "Check for updates", None, Tone::Plain).on_click(act(cx, |s, _, cx| s.check_updates(cx))),
+            Update::Ready(..) => pill_button("update-next", tr("Install and restart"), None, Tone::Accent).on_click(act(cx, |s, _, cx| s.install_update(cx))),
+            Update::Checking | Update::Fetching(_) => pill_button("update-check", tr("Please wait…"), None, Tone::Plain),
+            _ => pill_button("update-check", tr("Check for updates"), None, Tone::Plain).on_click(act(cx, |s, _, cx| s.check_updates(cx))),
         };
         let open = self.open_sections.contains("notes");
         let notes =
@@ -768,7 +807,7 @@ impl Sakura {
                     .cursor_pointer()
                     .glow(|s| s.text_color(th.white(1.)))
                     .child(ph(if open { "caret-down" } else { "caret-right" }, 14.))
-                    .child("Release notes")
+                    .child(tr("Release notes"))
                     .on_click(act(cx, |s, _, _| {
                         if !s.open_sections.remove("notes") {
                             s.open_sections.insert("notes");
@@ -782,7 +821,7 @@ impl Sakura {
                     )
                 })
             });
-        self.card_section("Updates", "New versions of Cherry, checked at startup.")
+        self.card_section(tr("Updates"), tr("New versions of Cherry, checked at startup."))
             .child(
                 row()
                     .mt(u(16.))

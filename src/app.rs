@@ -9,6 +9,7 @@ use crate::reorder::{RowDrag, Rows};
 use crate::shell::{Drag, Lay, Smooth};
 use crate::state::*;
 use crate::theme::{self, DEFAULT_ACCENT, Rgb, Theme, companion, dominant_colour, vividify};
+use crate::words::{say, tr};
 use gpui::prelude::*;
 use gpui::*;
 use std::cell::{Cell, RefCell};
@@ -172,6 +173,8 @@ pub struct Sakura {
     pub folder_open: Option<String>,
     pub open_sections: HashSet<&'static str>,
     pub home_filter: Option<usize>,
+    /// The chip under the pointer.
+    pub chip_over: Option<usize>,
     pub library_sorted: bool,
     /// The expanded player's view as last picked, which is where it starts next time.
     pub picked: Panel,
@@ -242,8 +245,8 @@ pub struct Sakura {
     pub started: Instant,
     /// Natural heights of parts that slide open.
     pub heights: RefCell<HashMap<SharedString, Rc<Cell<Pixels>>>>,
-    /// The last picture shown in places that crossfade.
-    pub pictures: RefCell<HashMap<&'static str, (String, String)>>,
+    /// The last picture shown in places that crossfade, the one there now, and the frame that drew it.
+    pub pictures: RefCell<HashMap<&'static str, (String, String, u64)>>,
     theme_from: Theme,
     theme_to: Theme,
     theme_at: Option<Instant>,
@@ -261,10 +264,10 @@ impl Sakura {
         let lib = mock::load();
         let queue = Queue::new(lib.queue.tracks.clone(), 0, source_of(&lib, &lib.queue.source));
         let input = |hint: &'static str, cx: &mut Cx| cx.new(|cx| TextInput::new(hint, cx));
-        let search_input = input("Search songs, albums, artists…", cx);
-        let sift_input = input("Search in this playlist", cx);
-        let name_input = input("Name", cx);
-        let text_input = input("Description (optional)", cx);
+        let search_input = input(tr("Search songs, albums, artists…"), cx);
+        let sift_input = input(tr("Search in this playlist"), cx);
+        let name_input = input(tr("Name"), cx);
+        let text_input = input(tr("Description (optional)"), cx);
         let accent_input = input("#ff4d5e", cx);
         let key_input = input("API key", cx);
         let secret_input = cx.new(|cx| TextInput::new("Shared secret", cx).secret());
@@ -344,6 +347,7 @@ impl Sakura {
             folder_open: None,
             open_sections: HashSet::new(),
             home_filter: None,
+            chip_over: None,
             library_sorted: false,
             picked: Panel::Art,
             channel: 0,
@@ -399,7 +403,7 @@ impl Sakura {
             _ticker: ticker,
             _subs: subs,
         };
-        this.greeting = this.make_greeting();
+        this.speak();
         if let Some(guest) = crate::show::live() {
             this.go_live(cx);
             this.start_os(window, cx);
@@ -660,12 +664,21 @@ impl Sakura {
         }
     }
 
+    /// Has Cherry speak the language of the settings, if it should.
+    pub fn speak(&mut self) {
+        crate::words::speak(&self.settings.speaks);
+        // The taskbar's list has headings of its own.
+        if let Some(live) = &mut self.live {
+            live.jump = None;
+        }
+        self.greeting = self.make_greeting();
+    }
     pub fn make_greeting(&self) -> String {
         let name = self.lib.channels[self.channel].name.split(' ').next().unwrap_or_default().to_owned();
         let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
         let lines = ["Good evening", "Time to unwind", "Settle in", "Welcome back", "Pick something good", "Your music is waiting", "Make yourself at home"];
         let line = if self.visit == 0 { lines[0] } else { lines[secs as usize % lines.len()] };
-        format!("{line}, {name}.")
+        say("{greeting}, {name}.", &[("greeting", &tr(line)), ("name", &name)])
     }
 
     // ---- Theme ----
@@ -805,9 +818,9 @@ impl Sakura {
             (false, "r") => {
                 self.cycle_repeat();
                 self.notice(match self.repeat {
-                    Repeat::Off => "Repeat off",
-                    Repeat::All => "Repeat all",
-                    Repeat::One => "Repeat one",
+                    Repeat::Off => tr("Repeat off"),
+                    Repeat::All => tr("Repeat all"),
+                    Repeat::One => tr("Repeat one"),
                 });
             }
             (true, "f") | (false, "/") => self.open_search(window, cx),
@@ -821,7 +834,7 @@ impl Sakura {
         let text = self.accent_input.read(cx).text().to_owned();
         match Rgb::parse(&text) {
             Some(c) => self.settings.accent = Some(c.to_hex()),
-            None => self.notice("Enter a colour like #ff4d5e."),
+            None => self.notice(tr("Enter a colour like #ff4d5e.")),
         }
     }
 }
@@ -975,6 +988,48 @@ mod tests {
         app.update(cx, |_, cx| cx.notify());
         cx.run_until_parked();
         assert_eq!((y(cx), tall(cx)), (deep, before));
+    }
+
+    /// What is seen of the player bar is as far from one side of the window as from the other.
+    #[gpui::test]
+    fn the_player_bar_is_balanced(cx: &mut TestAppContext) {
+        let (app, cx) = open(cx);
+        cx.simulate_resize(gpui::size(px(1400.), px(900.)));
+        for big in [false, true] {
+            app.update(cx, |s, cx| {
+                s.expanded = big;
+                cx.notify();
+            });
+            cx.run_until_parked();
+            std::thread::sleep(Duration::from_millis(450));
+            app.update(cx, |_, cx| cx.notify());
+            cx.run_until_parked();
+            let mut at = |name: &'static str| cx.debug_bounds(name).unwrap_or_else(|| panic!("{name} isn't drawn"));
+            let (first, prev, play, next) = (at("shuffle"), at("prev"), at("play"), at("next"));
+            let (last, info) = (at(if big { "fullscreen" } else { "mute" }), at(if big { "big-info" } else { "info" }));
+            let same = |a: gpui::Pixels, b: gpui::Pixels| assert!((a - b).abs() <= px(1.), "{big}: {a} and {b}");
+            same(play.left() - prev.right(), next.left() - play.right());
+            same(info.left() - at("repeat").right(), at("sleep").left() - info.right());
+            if !big {
+                same(first.left(), px(1400.) - last.right());
+                let units = |n: f32| app.read_with(cx, |s, _| s.px(n));
+                same(px(900.) - info.bottom(), units(7.));
+                same(info.size.height, units(52.));
+            }
+        }
+    }
+
+    /// The shelves' arrows stand under the buttons at the end of the chips.
+    #[gpui::test]
+    fn arrows_on_home_stand_in_columns(cx: &mut TestAppContext) {
+        let (app, cx) = open(cx);
+        cx.simulate_resize(gpui::size(px(900.), px(900.)));
+        app.update(cx, |_, cx| cx.notify());
+        cx.run_until_parked();
+        let shelf = app.read_with(cx, |s, _| s.lib.home[0].title.clone());
+        let mut x = |name: String| cx.debug_bounds(name.clone().leak()).unwrap_or_else(|| panic!("{name} isn't drawn")).left();
+        assert_eq!(x(format!("right-shelf:home:{shelf}")), x("refresh".into()));
+        assert_eq!(x(format!("left-shelf:home:{shelf}")), x("filters-right".into()));
     }
 
     #[gpui::test]

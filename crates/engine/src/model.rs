@@ -22,6 +22,17 @@ pub struct Track {
     pub video: bool,
     /// The song's credits page, when its menu had one.
     pub credits: Option<String>,
+    /// What a translated page calls it. The names above are those everyone else knows it by.
+    #[serde(default)]
+    pub translated: Option<Box<Names>>,
+}
+
+/// The names of a song, its artists and its album.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Names {
+    pub title: String,
+    pub artists: Vec<Link>,
+    pub album: Option<Link>,
 }
 
 /// One stretch that a song and its music video have in common, in seconds.
@@ -111,6 +122,16 @@ pub struct Header {
     pub mix: Option<String>,
 }
 
+/// What a mix is asked for with. Without the song it starts with, YouTube begins anywhere.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Mix {
+    /// As it is browsed, with `VL` in front.
+    pub id: String,
+    /// Empty if YouTube named none.
+    pub video: String,
+    pub params: String,
+}
+
 /// One answer of a browse page.
 #[derive(Clone, Debug, Default)]
 pub struct Page {
@@ -118,7 +139,9 @@ pub struct Page {
     pub sections: Vec<Section>,
     pub filters: Vec<(String, Target)>,
     /// What the mixes on it are asked for with, besides their id.
-    pub mixes: Vec<Target>,
+    pub mixes: Vec<Mix>,
+    /// Its names are in the language it was asked for in.
+    pub translated: bool,
     pub next: Option<String>,
 }
 
