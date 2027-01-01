@@ -668,6 +668,7 @@ impl Sakura {
     pub fn speak(&mut self) {
         crate::words::speak(&self.settings.speaks);
         // The taskbar's list has headings of its own.
+        #[cfg(windows)]
         if let Some(live) = &mut self.live {
             live.jump = None;
         }
